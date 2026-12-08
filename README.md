@@ -82,3 +82,14 @@ Our requirements (F1–F59, D1–D8, I1–I13, C1–C5 in the requirements speci
 - Accounts exist only on the device and browser where they were created. There is no server, so data does not sync between devices (C4).
 - Clearing browser data deletes all saved batches.
 - Password hashing uses the browser's `crypto.subtle`, which only works on HTTPS or localhost, so the built site must be served over HTTPS.
+
+## Behavior and team handoff
+
+- T18 (both New batch buttons) opens S5, with an empty draft (5 days, 1 meal/day).
+- T19 opens S8 for a specific saved batch ID. Fridge only shows open batches with positive grams remaining. The existing Gauge provides a low-food warning.
+- T20 opens S5 with a copied example/recent recipe in state.ui.batchDraft. S5 must read this optional field when your teammate builds it; the starter screen does not yet read it. The draft is not a saved batch. T30 clears it on cancel.
+- T17 expands/collapses macros. T21, T22, T23, T24 and T25 use existing navigation for Daily Goal, Other Food, Summary, Login and Macros Explainer, respectively. Home tab remains Home. Other screens are outside this deliverable, and their unfinished reducer cases remain unchanged.
+- T62 is a proposed additional self-transition to support the screenshot's Load demo data button. It creates two clearly sample recipes with no eaten portions, only when the batch list is empty. The original state diagram only lists T1–T61; coordinate this extension with your team, including diagram/transition-table tests if necessary. The ellipsis uses local UI state (its button has data-action="home-menu").
+- Example recipes use sample ingredient weights and the bundled food repository; example calories are estimates, not food already eaten. Examples disappear after a batch is saved; up to five recent batches replace them (F58).
+- A missing daily goal uses the screenshot's 2,200 kcal preset for display only. The goal is never persisted by Home.
+- Styles are scoped to .batch-home; no global stylesheet changes are needed.

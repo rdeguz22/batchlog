@@ -100,6 +100,7 @@ export const TRANSITIONS: Transition[] = [
   T('T59', 'S11', 'S11', 'quick add [error]'),
   T('T60', 'S11', 'S11', 'remove item'),
   T('T61', 'S11', PREVIOUS, 'done'),
+  T('T62', 'S4', 'S4', 'load demo data'),
 ];
 
 export function findTransition(from: ScreenId, id: string): Transition | undefined {

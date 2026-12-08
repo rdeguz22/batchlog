@@ -2,6 +2,7 @@
 // It must stay pure: no localStorage, no clock, no hashing. Handlers pass in what they need
 // (for example the current time) as part of the action.
 import { logPortion } from '../model/nutrition';
+import { copyHomeDraft, makeHomeDemoBatches, type HomeBatchDraft } from '../model/HomeData';
 import type { AppData, LogMethodId } from '../model/types';
 import { findTransition, PREVIOUS, type ScreenId } from './transitions';
 
@@ -9,6 +10,7 @@ export interface UiState {
   screen: ScreenId;
   returnStack: ScreenId[];
   openBatchId: string | null;
+  batchDraft?: HomeBatchDraft;
   lastLoggedId: string | null; // shows the Portion logged card with Undo (F47)
   errors: Record<string, string>; // field -> message (I6)
 }
@@ -55,6 +57,50 @@ export function appReducer(state: AppState, action: Action): AppState {
 
   // Data changes first, then navigation.
   switch (action.type) {
+    case 'T18':
+    case 'T56':
+      return {
+        ...state,
+        ui: {
+          ...navigate(state.ui, t.id, t.to),
+          batchDraft: {
+            name: '',
+            days: 5,
+            mealsPerDay: 1,
+            ingredients: [],
+          },
+        },
+      };
+
+    case 'T20':
+      return {
+        ...state,
+        ui: {
+          ...navigate(state.ui, t.id, t.to),
+          batchDraft: copyHomeDraft(action.draft as HomeBatchDraft),
+        },
+      };
+
+    case 'T30':
+      return {
+        ...state,
+        ui: {
+          ...navigate(state.ui, t.id, t.to),
+          batchDraft: undefined,
+        },
+      };
+
+    case 'T62': {
+      if (state.data.batches.length || typeof action.today !== 'string') return state;
+
+      return {
+        ...state,
+        data: {
+          ...state.data,
+          batches: makeHomeDemoBatches(action.today),
+        },
+      };
+    }
     case 'T19':
     case 'T51':
     case 'T52': {
