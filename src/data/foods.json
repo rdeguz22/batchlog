@@ -299,5 +299,23 @@
         }
       }
     }
+  ],
+  "pots": [
+    {
+      "name": "Large pot",
+      "grams": 1850
+    },
+    {
+      "name": "Sheet pan",
+      "grams": 920
+    },
+    {
+      "name": "Casserole dish",
+      "grams": 1340
+    },
+    {
+      "name": "No pot",
+      "grams": 0
+    }
   ]
 }

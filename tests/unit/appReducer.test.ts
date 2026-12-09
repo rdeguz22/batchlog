@@ -18,9 +18,11 @@ describe('navigation', () => {
     const s = run(
       initialState(dataWith(), 'S4'),
       { type: 'T18' },
+      { type: 'T26', patch: { name: 'Penne bake' } },
       { type: 'T27' },
+      { type: 'T33', food: 'Penne', selected: true, grams: 500 },
       { type: 'T35' },
-      { type: 'T29' },
+      { type: 'T29', today: '2026-11-13' },
     );
     expect(s.ui.screen).toBe('S7');
   });
