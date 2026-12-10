@@ -1,0 +1,391 @@
+/* S6 Add Ingredients, matched to the BatchLog HTML mockup (dark theme). Loaded after
+   batchFlow.css and scoped to .ai, so the other batch screens are not changed. */
+.ai {
+  --bg: #191917;
+  --card: #23221f;
+  --sunk: #2c2b28;
+  --ink: #f1efe8;
+  --text2: #b4b2a9;
+  --muted: #85837c;
+  --border: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --accent: #3d8ad6;
+  --accent-bg: #12345a;
+  --accent-text: #b5d4f4;
+  --danger: #f09595;
+  padding: 0;
+  gap: 0;
+  background: var(--bg);
+  /* Like the mockup: header, tray and tabs stay put and only the list scrolls. */
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+body:has(.ai) {
+  background: #0f0f0e;
+}
+
+/* Reset the shared .flow button look; each control below sets its own. */
+.ai button {
+  min-height: 0;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.ai button:focus-visible,
+.ai input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.ai input {
+  width: 100%;
+  height: 44px;
+  min-height: 0;
+  padding: 0 12px;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  font: inherit;
+}
+.ai input::placeholder {
+  color: var(--muted);
+}
+.ai .error {
+  color: var(--danger);
+  font-size: 13px;
+}
+.ai-icon {
+  flex: none;
+}
+
+.ai-m {
+  font-size: 13px;
+  color: var(--text2);
+}
+.ai-tn {
+  font-weight: 600;
+}
+.ai-grow {
+  flex: 1;
+  min-width: 0;
+}
+.ai-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Header */
+.ai-hdr {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 12px 8px;
+  flex: none;
+}
+.ai .ai-ib {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.ai .ai-ib:hover {
+  background: var(--sunk);
+}
+.ai-ht {
+  flex: 1;
+  min-width: 0;
+}
+.ai h1 {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Tray and tabs */
+.ai-pad0 {
+  padding: 0 16px 8px;
+  flex: none;
+}
+.ai-tray {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+.ai-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.ai-tchip {
+  font-size: 12px;
+  padding: 3px 4px 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background: var(--bg);
+}
+.ai .ai-tchip button {
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 99px;
+  color: var(--text2);
+}
+.ai .ai-tchip button:hover {
+  background: var(--sunk);
+}
+.ai-seg {
+  display: flex;
+  background: var(--sunk);
+  border-radius: 10px;
+  padding: 3px;
+  gap: 2px;
+  margin-top: 10px;
+}
+.ai .ai-seg button {
+  flex: 1;
+  height: 34px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.ai .ai-seg button.on {
+  background: var(--card);
+  color: var(--ink);
+  border: none;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+}
+
+/* Search list */
+.ai-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.ai .food-search {
+  gap: 0;
+}
+.food-search-box {
+  position: relative;
+  margin: 4px 16px;
+}
+.food-search-icon {
+  position: absolute;
+  left: 12px;
+  top: 14px;
+  color: var(--muted);
+}
+.ai .food-search-box input {
+  padding-left: 36px;
+}
+.ai .flow-section {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  margin: 0;
+  padding: 12px 16px 6px;
+}
+.ai .flow-list > li {
+  padding: 0;
+  border-bottom: 0;
+}
+.ai-r {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--border);
+}
+.ai-rt {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.ai .ai-nb {
+  font-weight: 500;
+  text-align: left;
+}
+.ai .ai-nb:hover {
+  color: var(--accent-text);
+}
+.ai-src {
+  color: var(--muted);
+}
+.ai-vt {
+  display: inline-flex;
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+  overflow: hidden;
+}
+.ai .ai-vt button {
+  font-size: 11px;
+  padding: 2px 8px;
+  color: var(--text2);
+}
+.ai .ai-vt button.on {
+  background: var(--accent-bg);
+  color: var(--accent-text);
+  border: none;
+  font-weight: 600;
+}
+.ai .ai-sm {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  font-size: 13px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  flex: none;
+}
+.ai .ai-sm:hover {
+  background: var(--sunk);
+}
+.ai .ai-plus {
+  width: 32px;
+  padding: 0;
+  justify-content: center;
+}
+.ai .ai-acc {
+  margin-left: auto;
+  background: var(--accent);
+  color: #fff;
+  border-color: transparent;
+}
+.ai .ai-acc:hover {
+  background: var(--accent);
+  filter: brightness(1.06);
+}
+.ai-panel {
+  padding: 8px 16px 12px;
+  background: var(--sunk);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ai .ai-panel input {
+  width: 100px;
+  height: 38px;
+}
+
+/* No match */
+.ai .flow-empty {
+  margin: 0;
+  padding: 32px 16px;
+  background: none;
+  border: none;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+}
+.ai .flow-empty strong {
+  font-weight: 600;
+}
+.ai .flow-empty .flow-muted {
+  font-size: 13px;
+  color: var(--text2);
+}
+.ai .flow-empty button {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* Scan placeholder */
+.ai-scan {
+  margin: 12px 16px;
+  height: 220px;
+  border: 2px dashed var(--border-strong);
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--text2);
+  text-align: center;
+  padding: 16px;
+}
+
+/* Label form */
+.ai-lform {
+  padding: 8px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ai-lform label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text2);
+  font-weight: 500;
+}
+.ai-grid2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+/* Footer */
+.ai .ai-primary {
+  height: 48px;
+  padding: 0 18px;
+  border-radius: 12px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.ai .ai-primary:hover {
+  filter: brightness(1.06);
+}
+.ai .ai-wide {
+  width: 100%;
+}
+.ai-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px calc(14px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--border);
+  background: var(--card);
+}

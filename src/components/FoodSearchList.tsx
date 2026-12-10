@@ -34,15 +34,30 @@ export function FoodSearchList({
 
   return (
     <div className={`food-search ${mode}`}>
-      <input
-        type="search"
-        data-action={mode === 'ingredients' ? 'T32' : 'T57'}
-        aria-label="Search foods"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder="Search foods"
-        autoComplete="off"
-      />
+      <div className="food-search-box">
+        <svg
+          className="food-search-icon"
+          width={16}
+          height={16}
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={1.8}
+          strokeLinecap="round"
+          aria-hidden="true"
+        >
+          <path d="M16 10a6 6 0 1 1-12 0a6 6 0 0 1 12 0M14.5 14.5L20 20" />
+        </svg>
+        <input
+          type="search"
+          data-action={mode === 'ingredients' ? 'T32' : 'T57'}
+          aria-label="Search foods"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search foods"
+          autoComplete="off"
+        />
+      </div>
       {searching && results.length === 0 ? (
         <div className="flow-card flow-empty" role="status">
           <p>
@@ -59,12 +74,18 @@ export function FoodSearchList({
         <>
           {recent.length > 0 && (
             <>
-              <h2 className="flow-section">Used before</h2>
+              <h2 className="flow-section">
+                {mode === 'ingredients' ? 'Used in your last batches' : 'You’ve logged before'}
+              </h2>
               {list(recent)}
             </>
           )}
           <h2 className="flow-section">
-            {searching ? `${results.length} result${results.length === 1 ? '' : 's'}` : 'All foods'}
+            {searching
+              ? `${results.length} result${results.length === 1 ? '' : 's'}`
+              : mode === 'ingredients'
+                ? 'Whole foods'
+                : 'Foods'}
           </h2>
           {list(rest)}
         </>

@@ -8,16 +8,21 @@ test.beforeEach(async ({ page }) => {
   await page.reload();
 });
 
-// Home -> New Batch -> Add Ingredients -> back with penne and chicken.
+// Add Ingredients: tap a food's +, type grams, and Add.
+async function addFood(page: Page, name: string, grams: string) {
+  await page.getByRole('button', { name: `Add ${name}`, exact: true }).click();
+  await page.getByLabel(`Grams of ${name}`).fill(grams);
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+}
+
+// Home -> New Batch -> Add Ingredients -> Done with penne and chicken.
 async function fillNewBatch(page: Page) {
   await page.locator('[data-action="T18"]').first().click();
   await page.getByLabel('Batch name').fill('Chicken penne');
   await page.locator('[data-action="T27"]').click();
-  await page.getByRole('checkbox', { name: 'Select Penne' }).click();
-  await page.getByLabel('Grams of Penne').fill('500');
-  await page.getByRole('checkbox', { name: 'Select Chicken breast' }).click();
-  await page.getByLabel('Grams of Chicken breast').fill('1000');
-  await page.getByRole('button', { name: 'Add 2 ingredients' }).click();
+  await addFood(page, 'Penne', '500');
+  await addFood(page, 'Chicken breast', '1000');
+  await page.locator('[data-action="T35"]').click();
 }
 
 // ...then weigh 4,000 g in the large pot (2,150 g cooked) and save.
@@ -64,20 +69,30 @@ test.describe('creating a batch', () => {
     await expect(page.getByLabel('Serving size (g)')).toBeVisible();
   });
 
-  test('F30–F31: a checked food shows its calories for the grams and state', async ({ page }) => {
+  test('F30–F31: an open food shows its calories for the grams and state', async ({ page }) => {
     await page.locator('[data-action="T18"]').first().click();
     await page.locator('[data-action="T27"]').click();
-    await page.getByRole('checkbox', { name: 'Select Chicken breast' }).click();
+    await page.getByRole('button', { name: 'Add Chicken breast', exact: true }).click();
     await page.getByLabel('Grams of Chicken breast').fill('1500');
     await expect(page.getByText('g raw, 1,800 kcal')).toBeVisible();
     await page.getByRole('group', { name: 'Chicken breast state' }).getByText('cooked').click();
     await expect(page.getByText('g cooked, 2,475 kcal')).toBeVisible();
   });
 
-  test('F34: Back discards foods that were checked but not added', async ({ page }) => {
+  test('T33 / T63: Add puts a food in the tray and ✕ takes it out', async ({ page }) => {
     await page.locator('[data-action="T18"]').first().click();
     await page.locator('[data-action="T27"]').click();
-    await page.getByRole('checkbox', { name: 'Select Penne' }).click();
+    await addFood(page, 'Penne', '500');
+    await expect(page.getByText('In this batch: 1')).toBeVisible();
+    await page.getByRole('button', { name: 'Remove Penne' }).click();
+    await expect(page.getByText('In this batch: 0')).toBeVisible();
+  });
+
+  test('F34: Back drops grams that were typed but not added', async ({ page }) => {
+    await page.locator('[data-action="T18"]').first().click();
+    await page.locator('[data-action="T27"]').click();
+    await page.getByRole('button', { name: 'Add Penne', exact: true }).click();
+    await page.getByLabel('Grams of Penne').fill('500');
     await page.locator('[data-action="T37"]').click();
     await expect(page.getByText('No ingredients yet.')).toBeVisible();
   });
