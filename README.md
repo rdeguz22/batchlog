@@ -67,7 +67,7 @@ Data flows one way. A screen calls `dispatch({ type: 'T44', grams: 410, ... })`,
 
 ## Tests
 
-Our requirements (F1–F59, D1–D8, I1–I13, C1–C5 in the requirements specification) are the test plan, and each test is named after the requirement it checks. Requirements that aren't built yet are listed as `todo` in `tests/unit/todo.test.ts` and `fixme` in `tests/e2e/`. When you build one, move its test into a real test file.
+Our requirements (F6–F59, D1–D7, I1–I13, C1–C5 in the requirements specification) are the test plan, and each test is named after the requirement it checks. Requirements that aren't built yet are listed as `todo` in `tests/unit/todo.test.ts` and `fixme` in `tests/e2e/`. When you build one, move its test into a real test file.
 
 ## Contributing
 
@@ -82,13 +82,21 @@ Our requirements (F1–F59, D1–D8, I1–I13, C1–C5 in the requirements speci
 - There are no accounts and no server: data stays in the browser where it was entered and does not sync between devices (C4).
 - Clearing browser data deletes all saved batches.
 
-## Behavior and team handoff
+## Changes from the state diagram
 
-- T18 (both New batch buttons) opens S5, with an empty draft (5 days, 1 meal/day).
-- T19 opens S8 for a specific saved batch ID. Fridge only shows open batches with positive grams remaining. The existing Gauge provides a low-food warning.
-- T20 opens S5 with a copied example/recent recipe in state.ui.batchDraft. S5 must read this optional field when your teammate builds it; the starter screen does not yet read it. The draft is not a saved batch. T30 clears it on cancel.
-- T17 expands/collapses macros. T21, T22, T23 and T25 use existing navigation for Daily Goal, Other Food, Summary and Macros Explainer, respectively. Home tab remains Home. Other screens are outside this deliverable, and their unfinished reducer cases remain unchanged.
-- T62 is a proposed additional self-transition to support the screenshot's Load demo data button. It creates two clearly sample recipes with no eaten portions, only when the batch list is empty. The original state diagram only lists T1–T61; coordinate this extension with your team, including diagram/transition-table tests if necessary.
-- Example recipes use sample ingredient weights and the bundled food repository; example calories are estimates, not food already eaten. Examples disappear after a batch is saved; up to five recent batches replace them (F58).
-- A missing daily goal uses the screenshot's 2,200 kcal preset for display only. The goal is never persisted by Home.
-- Styles are scoped to .batch-home; no global stylesheet changes are needed.
+The app follows [Figure 1](docs/state-diagram.png) with these changes. Each one is a row in `src/state/transitions.ts`, and the reducer refuses any transition that isn't listed.
+
+- **Login removed** (S1, T1–T5, T8, T24) after instructor feedback. There are no accounts: first launch opens About You (S2), and every later launch opens Home. A saved daily goal is what marks setup as finished.
+- **T14b** (Daily Goal → previous screen): Back while editing a saved goal goes back to Home or Summary and throws away unsaved changes. During first-launch setup, Back still goes to About You (T14).
+- **T62** (Home): Load demo data adds two sample batches with nothing logged. It only appears when there are no batches.
+- **T63** (Add Ingredients): ✕ on a tray chip removes that ingredient from the batch.
+- **T64** (Home → About You): Reset all data replaces Log out. It's in the ⋯ menu, asks for confirmation first, erases everything on this device, and starts setup again.
+- **Add Ingredients** adds each food to the batch as soon as you tap Add, and Done returns to New Batch. This replaces checking several foods and tapping "Add N ingredients" (F30–F32). The Scan tab was dropped, leaving Search and Label.
+
+## Behavior notes
+
+- **Start a new batch** (T18, and the New batch tab T56) opens New Batch with an empty draft: 5 days, 1 meal per day. Cancel (T30) throws the draft away.
+- **Examples and recent batches** (T20): with no batches, Home offers two example recipes. After the first batch is saved, they're replaced by up to five recent batches with the date each was made (F58). Tapping one copies its name, days and ingredients into a new draft. The original batch isn't changed. Example calories are estimates, not food you've eaten.
+- **In your fridge** shows every batch that isn't closed, including one logged down to 0 g, so it can still be closed. At 10% or less left, the gauge turns orange and shows "Almost gone" (I8), and the Batch screen shows the Close batch card (F49).
+- **The daily goal form** (S3) keeps what you've typed when you go to the Macros Explainer or back to About You. Typing calories fills in protein, carbs and fat at 30/45/25. If you edit a macro yourself, later calorie changes keep your split instead.
+- **Grams left in a batch** is always calculated from the log, never stored, so Undo (T46) puts back exactly what was logged.

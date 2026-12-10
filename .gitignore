@@ -163,3 +163,5 @@ playwright-report/
 .DS_Store
 *.rej
 *.orig
+*.rej
+*.orig
