@@ -10,7 +10,7 @@ import type { ScreenProps } from './types';
 import './batchFlow.css';
 import './AddIngredientsScreen.css';
 
-type Tab = 'search' | 'scan' | 'label';
+type Tab = 'search' | 'label';
 
 // Stroke icons from the mockup (24 x 24 viewBox).
 const PATHS = {
@@ -18,7 +18,6 @@ const PATHS = {
   x: 'M6 6l12 12M18 6L6 18',
   plus: 'M12 5v14M5 12h14',
   search: 'M16 10a6 6 0 1 1-12 0a6 6 0 0 1 12 0M14.5 14.5L20 20',
-  barcode: 'M4 6v12M7 6v12M10 6v12M14 6v12M17 6v12M20 6v12',
   label: 'M6 3h8l5 5v13H6zM14 3v5h5M9 13h7M9 17h7',
 };
 
@@ -43,7 +42,6 @@ function Icon({ name, size = 18 }: { name: keyof typeof PATHS; size?: number }) 
 
 const TABS: [Tab, keyof typeof PATHS, string][] = [
   ['search', 'search', 'Search'],
-  ['scan', 'barcode', 'Scan'],
   ['label', 'label', 'Label'],
 ];
 
@@ -167,15 +165,6 @@ export function AddIngredientsScreen({ state, dispatch }: ScreenProps) {
             )}
           />
         </div>
-        {tab === 'scan' && (
-          <div className="ai-scan">
-            <Icon name="barcode" size={28} />
-            <p className="ai-tn">Point the camera at a barcode</p>
-            <p className="ai-m">
-              The camera isn’t connected yet. Search for the food or copy it from its label.
-            </p>
-          </div>
-        )}
         {tab === 'label' && (
           <LabelForm error={errors.label} onSave={(label) => dispatch({ type: 'T36', label })} />
         )}

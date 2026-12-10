@@ -419,7 +419,7 @@ function CloseSection({
       <button
         type="button"
         className="flow-link flow-center"
-        data-action="T48"
+        data-action="close-ask"
         onClick={() => setConfirming(true)}
       >
         Close this batch early
@@ -433,7 +433,9 @@ function CloseSection({
         Close batch
       </h2>
       <p className="flow-muted">
-        Only {Math.round(100 - s.percentLogged)}% is left. Close it once the last portion is logged.
+        {s.unlogged > 0
+          ? `Only ${Math.round(100 - s.percentLogged)}% is left. Close it once the last portion is logged.`
+          : 'Everything is logged. Close it to see how the batch went.'}
       </p>
       <div className="flow-kv">
         <span>Cooked</span>
@@ -447,7 +449,7 @@ function CloseSection({
         <span>Left unlogged</span>
         <span>{fmt(s.unlogged)} g</span>
       </div>
-      <button type="button" data-action="T48" onClick={() => setConfirming(true)}>
+      <button type="button" data-action="close-ask" onClick={() => setConfirming(true)}>
         Close batch
       </button>
     </section>

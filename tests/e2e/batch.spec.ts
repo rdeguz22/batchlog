@@ -184,7 +184,7 @@ test.describe('logging and closing', () => {
     await logGrams(page, 2000); // 150 g, 7% left
     await expect(page.getByText('Almost gone')).toBeVisible();
     await page.getByRole('heading', { name: 'Close batch' }).waitFor();
-    await page.locator('section [data-action="T48"]').click();
+    await page.locator('section [data-action="close-ask"]').click();
     await page.getByRole('alertdialog').locator('[data-action="T48"]').click();
     await expect(page.getByText('93% logged')).toBeVisible();
     await expect(
@@ -192,6 +192,14 @@ test.describe('logging and closing', () => {
     ).toBeVisible();
     await page.locator('[data-action="T50"]').click();
     await expect(page.getByText('Nothing in the fridge')).toBeVisible();
+  });
+
+  test('a batch logged down to 0 g stays on Home until it is closed', async ({ page }) => {
+    await saveBatch(page);
+    await logGrams(page, 2150); // all 2,150 g
+    await page.locator('footer [data-action="T49"]').click();
+    await expect(page.locator('[data-action="T19"]', { hasText: 'Chicken penne' })).toBeVisible();
+    await expect(page.getByText('Almost gone')).toBeVisible();
   });
 
   test('closing asks first, and "Keep it open" leaves the batch alone', async ({ page }) => {

@@ -6,13 +6,13 @@ Final project for CS 3484 (GUI Programming), Northeastern University.
 
 ## Team
 
-| Name             | Role                                    |
-| ---------------- | --------------------------------------- |
+| Name             | Role        |
+| ---------------- | ----------- |
 | Rico de Guzman   | Contributor |
-| Ethan Dsouza     | Contributor                             |
-| Yuvaraj Goenka   | Contributor                             |
-| Jordan Singleton | Contributor                             |
-| Rhyam Jain       | Contributor                             |
+| Ethan Dsouza     | Contributor |
+| Yuvaraj Goenka   | Contributor |
+| Jordan Singleton | Contributor |
+| Rhyam Jain       | Contributor |
 
 ## Run it
 

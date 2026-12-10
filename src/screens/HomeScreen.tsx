@@ -38,7 +38,7 @@ export function HomeScreen({ state, dispatch }: ScreenProps) {
   const { batches, log } = state.data;
   const goal = state.data.goal ?? applyPreset('Cut');
   const eaten = homeDailyTotals(log, today);
-  const fridge = batches.filter((batch) => !batch.closed && gramsLeft(batch, log) > 0);
+  const fridge = batches.filter((batch) => !batch.closed);
   const recents = [...batches]
     .sort((a, b) => b.createdDate.localeCompare(a.createdDate))
     .slice(0, 5);
