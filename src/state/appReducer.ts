@@ -2,11 +2,10 @@
 // It must stay pure: no localStorage, no clock, no hashing. Handlers pass in what they need
 // (for example the current time) as part of the action.
 import {
-  addSelected,
+  addIngredient,
   createBatch,
   emptyDraft,
   nextReason,
-  pickFood,
   rememberAmounts,
   removeIngredient,
   saveReason,
@@ -15,7 +14,6 @@ import {
   updateWeigh,
   withWeighDefaults,
   type BatchDraft,
-  type Picker,
 } from '../model/batchDraft';
 import { allFoods, createLabelFood } from '../model/foodRepository';
 import { copyHomeDraft, makeHomeDemoBatches, type HomeBatchDraft } from '../model/HomeData';
@@ -30,7 +28,6 @@ export interface UiState {
   returnStack: ScreenId[];
   openBatchId: string | null;
   batchDraft?: BatchDraft; // the batch being created on S5–S7; discarded by Cancel (T30)
-  picker?: Picker; // unconfirmed choices on Add Ingredients; discarded by Back (F34)
   logTab: LogTab; // which logging method is open on the Batch screen (F42)
   selectedContainer: string | null; // container picked on the Container tab (F44, F48)
   lastLoggedId: string | null; // shows the Portion logged card with Undo (F47)
@@ -49,8 +46,8 @@ export type Action =
   | { type: 'T26'; patch: Partial<Pick<BatchDraft, 'name' | 'days' | 'mealsPerDay'>> }
   | { type: 'T28'; index: number }
   | { type: 'T29'; today: string }
-  | { type: 'T33'; food: string; selected?: boolean; grams?: number }
-  | { type: 'T34'; food: string; state: FoodState }
+  | { type: 'T33'; food: string; state: FoodState; grams: number }
+  | { type: 'T63'; index: number }
   | { type: 'T36'; label: LabelForm }
   | {
       type: 'T38';
@@ -190,7 +187,7 @@ export function appReducer(state: AppState, action: Action): AppState {
 
     case 'T27': {
       if (!state.ui.batchDraft) return state;
-      return { ...state, ui: { ...navigate(state.ui, t.id, t.to), picker: {} } };
+      return { ...state, ui: navigate(state.ui, t.id, t.to) };
     }
 
     case 'T28': {
@@ -213,63 +210,49 @@ export function appReducer(state: AppState, action: Action): AppState {
     }
 
     // ---------- S6 Add Ingredients ----------
-    case 'T33':
-    case 'T34': {
-      const name = action.food as string;
-      const food = allFoods(state.data.customFoods).find((f) => f.name === name);
-      if (!food || !state.ui.picker) return state;
-      const a = action as { state?: FoodState; selected?: boolean; grams?: number };
-      const change =
-        action.type === 'T34'
-          ? { ...(a.state && { state: a.state }) }
-          : {
-              ...(a.selected !== undefined && { selected: a.selected }),
-              ...(a.grams !== undefined && { grams: a.grams }),
-            };
-      return {
-        ...state,
-        ui: { ...state.ui, picker: pickFood(state.ui.picker, food, change), errors: {} },
-      };
-    }
-
-    case 'T35': {
+    case 'T33': {
+      // Add one food with its grams; it goes in the batch tray straight away.
       const d = state.ui.batchDraft;
-      if (!d || !state.ui.picker) return state;
-      const result = addSelected(d, state.ui.picker);
+      if (!d) return state;
+      const a = action as Extract<Action, { type: 'T33' }>;
+      const result = addIngredient(d, { food: a.food, state: a.state, grams: a.grams });
       if (!result.ok) return stay(state, result.field, result.message);
       return {
         data: {
           ...state.data,
-          lastAmounts: rememberAmounts(state.data.lastAmounts ?? {}, result.added),
+          lastAmounts: rememberAmounts(state.data.lastAmounts ?? {}, [result.added]),
         },
-        ui: { ...returnTo(state.ui, 'S5'), batchDraft: result.draft, picker: undefined },
+        ui: { ...state.ui, batchDraft: result.draft, errors: {}, notice: null },
       };
     }
 
+    case 'T63': {
+      // ✕ on a tray chip takes that ingredient back out.
+      const d = state.ui.batchDraft;
+      if (!d) return state;
+      return withDraft(state, removeIngredient(d, action.index as number));
+    }
+
+    case 'T35':
+    case 'T37':
+      // Done and Back both return to New Batch; added foods are already in the draft.
+      return { ...state, ui: returnTo(state.ui, 'S5') };
+
     case 'T36': {
-      // F33: a food from a nutrition label is saved for search and checked with its grams.
-      if (!state.ui.picker) return state;
+      // F33: a food from a nutrition label is saved for search and added to the batch.
+      const d = state.ui.batchDraft;
+      if (!d) return state;
       const label = action.label as LabelForm;
       const check = validateLabel(label, allFoods(state.data.customFoods));
       if (!check.ok) return stay(state, check.field, check.message);
       const food = createLabelFood({ ...label, name: label.name.trim() });
+      const result = addIngredient(d, { food: food.name, state: 'cooked', grams: label.grams });
+      if (!result.ok) return stay(state, 'label', result.message);
       return {
         data: { ...state.data, customFoods: [...state.data.customFoods, food] },
-        ui: {
-          ...state.ui,
-          picker: pickFood(state.ui.picker, food, {
-            state: 'cooked',
-            selected: true,
-            grams: Math.round(label.grams),
-          }),
-          errors: {},
-          notice: `${food.name} saved and selected. Tap Add to put it in the batch.`,
-        },
+        ui: { ...state.ui, batchDraft: result.draft, errors: {}, notice: null },
       };
     }
-
-    case 'T37':
-      return { ...state, ui: { ...returnTo(state.ui, 'S5'), picker: undefined } };
 
     // ---------- S7 Weigh & Schedule ----------
     case 'T38': {

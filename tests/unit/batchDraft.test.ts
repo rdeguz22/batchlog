@@ -1,18 +1,16 @@
 // Model tests for building a batch (S5–S7) and closing it (S9). Each is named by requirement.
 import { describe, expect, it } from 'vitest';
 import {
-  addSelected,
+  addIngredient,
   createBatch,
   draftCookedWeight,
   draftMealDates,
   emptyDraft,
   nextReason,
   OTHER_POT,
-  pickFood,
   rememberAmounts,
   removeIngredient,
   saveReason,
-  selectedCount,
   toggleMealDay,
   updateBasics,
   withWeighDefaults,
@@ -25,7 +23,6 @@ import { validateContainer, validateLabel, type LabelForm } from '../../src/mode
 import type { LogEntry } from '../../src/model/types';
 import { testBatch } from './fixtures';
 
-const food = (name: string) => FOODS.find((f) => f.name === name)!;
 const TODAY = '2026-11-13'; // a Friday
 
 // A ready-to-save draft: 500 g dry penne and 1,000 g raw chicken, 4,000 g in the large pot.
@@ -87,40 +84,26 @@ describe('F26 Next needs a name and an ingredient', () => {
   });
 });
 
-describe('F30–F32 choosing several ingredients', () => {
-  it('checking a food uses its first state and counts it as selected', () => {
-    const p = pickFood({}, food('Penne'), { selected: true });
-    expect(p.Penne.state).toBe('dry');
-    expect(selectedCount(p)).toBe(1);
-  });
-
-  it('F31: switching to cooked keeps it checked', () => {
-    let p = pickFood({}, food('Penne'), { selected: true, grams: 500 });
-    p = pickFood(p, food('Penne'), { state: 'cooked' });
-    expect(p.Penne).toEqual({ state: 'cooked', selected: true, grams: 500 });
-  });
-
-  it('F32: addSelected() adds every checked food with grams', () => {
-    let p = pickFood({}, food('Penne'), { selected: true, grams: 500 });
-    p = pickFood(p, food('Broccoli'), { selected: true, grams: 300 });
-    p = pickFood(p, food('Onion'), { selected: false, grams: 100 }); // unchecked: ignored
-    const result = addSelected(emptyDraft(), p);
+describe('F30–F32 adding an ingredient', () => {
+  it('T33: addIngredient() puts the food in the batch with whole grams', () => {
+    const result = addIngredient(emptyDraft(), { food: 'Penne', state: 'cooked', grams: 500.4 });
     if (!result.ok) throw new Error(result.message);
-    expect(result.draft.ingredients.map((i) => i.food)).toEqual(['Penne', 'Broccoli']);
+    expect(result.draft.ingredients).toEqual([{ food: 'Penne', state: 'cooked', grams: 500 }]);
+    expect(result.added).toEqual({ food: 'Penne', state: 'cooked', grams: 500 });
   });
 
-  it('F32: a checked food with no grams adds nothing and the error names it', () => {
-    let p = pickFood({}, food('Penne'), { selected: true, grams: 500 });
-    p = pickFood(p, food('Broccoli'), { selected: true, grams: NaN });
-    expect(addSelected(emptyDraft(), p)).toMatchObject({
-      ok: false,
-      message: 'Enter how many grams of Broccoli you used.',
-    });
+  it('F32: no grams, or 0 g, adds nothing and asks for a weight', () => {
+    for (const grams of [NaN, 0]) {
+      expect(addIngredient(emptyDraft(), { food: 'Penne', state: 'dry', grams })).toMatchObject({
+        ok: false,
+        field: 'grams',
+        message: 'Enter a weight in grams first.',
+      });
+    }
   });
 
   it('F32: adding the same food and state again merges the grams', () => {
-    const d = readyDraft();
-    const result = addSelected(d, pickFood({}, food('Penne'), { selected: true, grams: 100 }));
+    const result = addIngredient(readyDraft(), { food: 'Penne', state: 'dry', grams: 100 });
     if (!result.ok) throw new Error(result.message);
     expect(result.draft.ingredients).toHaveLength(2);
     expect(result.draft.ingredients[0].grams).toBe(600);

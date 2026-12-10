@@ -15,15 +15,16 @@ const left = (s: AppState) => {
   return gramsLeft(b, s.data.log);
 };
 
-// Home -> New Batch with a name -> Add Ingredients with penne and chicken checked.
+// Home -> New Batch with a name -> Add Ingredients.
+const adding = () =>
+  run(home(), { type: 'T18' }, { type: 'T26', patch: { name: 'Chicken penne' } }, { type: 'T27' });
+
+// ...with penne and chicken added to the tray.
 const picking = () =>
   run(
-    home(),
-    { type: 'T18' },
-    { type: 'T26', patch: { name: 'Chicken penne' } },
-    { type: 'T27' },
-    { type: 'T33', food: 'Penne', selected: true, grams: 500 },
-    { type: 'T33', food: 'Chicken breast', selected: true, grams: 1000 },
+    adding(),
+    { type: 'T33', food: 'Penne', state: 'dry', grams: 500 },
+    { type: 'T33', food: 'Chicken breast', state: 'raw', grams: 1000 },
   );
 
 // ...added, then on Weigh & Schedule with a 4,000 g reading in the large pot.
@@ -73,13 +74,17 @@ describe('S5 New Batch', () => {
 });
 
 describe('S6 Add Ingredients', () => {
-  it('F30: checking foods with grams counts them', () => {
-    const picker = picking().ui.picker!;
-    expect(Object.values(picker).filter((p) => p.selected)).toHaveLength(2);
+  it('F30 / T33: Add puts each food in the batch right away and S6 stays open', () => {
+    const s = picking();
+    expect(s.ui.screen).toBe('S6');
+    expect(s.ui.batchDraft!.ingredients).toEqual([
+      { food: 'Penne', state: 'dry', grams: 500 },
+      { food: 'Chicken breast', state: 'raw', grams: 1000 },
+    ]);
   });
 
-  it('F31: switching raw / cooked / dry changes the state that gets added', () => {
-    const s = run(picking(), { type: 'T34', food: 'Penne', state: 'cooked' }, { type: 'T35' });
+  it('F31: the raw / cooked / dry choice is the state that gets added', () => {
+    const s = run(adding(), { type: 'T33', food: 'Penne', state: 'cooked', grams: 500 });
     expect(s.ui.batchDraft!.ingredients[0]).toEqual({
       food: 'Penne',
       state: 'cooked',
@@ -87,21 +92,26 @@ describe('S6 Add Ingredients', () => {
     });
   });
 
-  it('F32: Add N ingredients adds all of them and reopens New Batch', () => {
-    const s = run(picking(), { type: 'T35' });
-    expect(s.ui.screen).toBe('S5');
-    expect(s.ui.batchDraft!.ingredients).toHaveLength(2);
-    expect(s.ui.picker).toBeUndefined();
-  });
-
-  it('F32: a checked food with no grams keeps the screen open with an error', () => {
-    const s = run(picking(), { type: 'T33', food: 'Broccoli', selected: true }, { type: 'T35' });
+  it('F32: Add with no grams keeps the screen open with an error and adds nothing', () => {
+    const s = run(adding(), { type: 'T33', food: 'Broccoli', state: 'raw', grams: NaN });
     expect(s.ui.screen).toBe('S6');
-    expect(s.ui.errors.picker).toBe('Enter how many grams of Broccoli you used.');
+    expect(s.ui.errors.grams).toBe('Enter a weight in grams first.');
     expect(s.ui.batchDraft!.ingredients).toEqual([]);
   });
 
-  it('F33: a label food is saved for search, checked, and then added', () => {
+  it('T63: ✕ on a tray chip takes that ingredient out', () => {
+    const s = run(picking(), { type: 'T63', index: 0 });
+    expect(s.ui.screen).toBe('S6');
+    expect(s.ui.batchDraft!.ingredients.map((i) => i.food)).toEqual(['Chicken breast']);
+  });
+
+  it('T35: Done reopens New Batch with everything that was added', () => {
+    const s = run(picking(), { type: 'T35' });
+    expect(s.ui.screen).toBe('S5');
+    expect(s.ui.batchDraft!.ingredients).toHaveLength(2);
+  });
+
+  it('F33: a label food is saved for search and added to the batch', () => {
     const label = {
       name: 'Basmati rice',
       servingGrams: 400,
@@ -111,11 +121,11 @@ describe('S6 Add Ingredients', () => {
       fat: 2,
       grams: 400,
     };
-    const s = run(picking(), { type: 'T36', label });
+    const s = run(adding(), { type: 'T36', label });
     expect(s.data.customFoods.map((f) => f.name)).toEqual(['Basmati rice']);
-    expect(s.ui.picker!['Basmati rice']).toMatchObject({ selected: true, grams: 400 });
-    const added = run(s, { type: 'T35' });
-    expect(added.ui.batchDraft!.ingredients.map((i) => i.food)).toContain('Basmati rice');
+    expect(s.ui.batchDraft!.ingredients).toEqual([
+      { food: 'Basmati rice', state: 'cooked', grams: 400 },
+    ]);
   });
 
   it('F33: an incomplete label shows an error and saves nothing', () => {
@@ -128,20 +138,19 @@ describe('S6 Add Ingredients', () => {
       fat: 0,
       grams: 1,
     };
-    const s = run(picking(), { type: 'T36', label });
+    const s = run(adding(), { type: 'T36', label });
     expect(s.data.customFoods).toEqual([]);
     expect(s.ui.errors.label).toBe('Enter the serving size in grams (more than 0).');
   });
 
-  it('F34: Back reopens New Batch without the unconfirmed choices', () => {
-    const s = run(picking(), { type: 'T37' });
+  it('F34: Back reopens New Batch; a grams row that was never added is dropped', () => {
+    const s = run(adding(), { type: 'T37' });
     expect(s.ui.screen).toBe('S5');
     expect(s.ui.batchDraft!.ingredients).toEqual([]);
-    expect(s.ui.picker).toBeUndefined();
   });
 
   it('D7: adding remembers the amount used for next time', () => {
-    expect(run(picking(), { type: 'T35' }).data.lastAmounts).toEqual({
+    expect(picking().data.lastAmounts).toEqual({
       Penne: 500,
       'Chicken breast': 1000,
     });

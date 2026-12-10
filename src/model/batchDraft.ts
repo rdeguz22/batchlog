@@ -1,10 +1,10 @@
 // Building a new batch across New Batch (S5), Add Ingredients (S6), and Weigh & Schedule (S7).
 // Pure functions on the draft; the reducer calls them and the screens only read the results.
-import { defaultState, FOODS, POTS } from './foodRepository';
+import { FOODS, POTS } from './foodRepository';
 import type { HomeBatchDraft } from './HomeData';
 import { batchTotals, cookedWeight } from './nutrition';
 import { fromDateKey, mealDates } from './schedule';
-import type { Batch, Food, FoodState, Ingredient } from './types';
+import type { Batch, Food, Ingredient } from './types';
 import { validateSchedule, validateWeigh, type ValidationResult } from './validate';
 
 // The S5 fields come from Home (T18, T20); S7 adds the weigh and schedule fields (T29).
@@ -60,48 +60,20 @@ export function nextReason(draft: BatchDraft): string {
 
 // ---------- S6 Add Ingredients ----------
 
-// Unconfirmed choices on Add Ingredients. Lives in UI state, so Back discards it (F34).
-export interface PickerItem {
-  state: FoodState;
-  selected: boolean;
-  grams: number; // NaN while the grams field is blank
-}
-export type Picker = Record<string, PickerItem>;
-
-// T33 / T34: check or uncheck a food, type its grams, or switch raw / cooked / dry.
-export function pickFood(picker: Picker, food: Food, change: Partial<PickerItem>): Picker {
-  const current = picker[food.name] ?? { state: defaultState(food), selected: false, grams: NaN };
-  return { ...picker, [food.name]: { ...current, ...change } };
-}
-
-export const selectedCount = (picker: Picker) =>
-  Object.values(picker).filter((p) => p.selected).length;
-
-// F32: every checked food needs grams above 0, or nothing is added and the error names it.
-export function addSelected(
+// T33: Add puts one food in the batch right away. Grams must be above 0. The same food in
+// the same state is merged into one row instead of listed twice.
+export function addIngredient(
   draft: BatchDraft,
-  picker: Picker,
-): { ok: true; draft: BatchDraft; added: Ingredient[] } | Extract<ValidationResult, { ok: false }> {
-  const chosen = Object.entries(picker).filter(([, p]) => p.selected);
-  if (chosen.length === 0) {
-    return { ok: false, field: 'picker', message: 'Select at least one food to add.' };
+  item: Ingredient,
+): { ok: true; draft: BatchDraft; added: Ingredient } | Extract<ValidationResult, { ok: false }> {
+  if (!Number.isFinite(item.grams) || Math.round(item.grams) <= 0) {
+    return { ok: false, field: 'grams', message: 'Enter a weight in grams first.' };
   }
-  const missing = chosen.find(([, p]) => !Number.isFinite(p.grams) || p.grams <= 0);
-  if (missing) {
-    return {
-      ok: false,
-      field: 'picker',
-      message: `Enter how many grams of ${missing[0]} you used.`,
-    };
-  }
-  const added = chosen.map(([food, p]) => ({ food, state: p.state, grams: Math.round(p.grams) }));
-  // The same food in the same state is merged into one row instead of listed twice.
+  const added = { ...item, grams: Math.round(item.grams) };
   const ingredients = [...draft.ingredients];
-  for (const item of added) {
-    const i = ingredients.findIndex((x) => x.food === item.food && x.state === item.state);
-    if (i >= 0) ingredients[i] = { ...ingredients[i], grams: ingredients[i].grams + item.grams };
-    else ingredients.push(item);
-  }
+  const i = ingredients.findIndex((x) => x.food === added.food && x.state === added.state);
+  if (i >= 0) ingredients[i] = { ...ingredients[i], grams: ingredients[i].grams + added.grams };
+  else ingredients.push(added);
   return { ok: true, draft: { ...draft, ingredients }, added };
 }
 
