@@ -1,11 +1,17 @@
 // End-to-end tests for the batch part (S5–S9) in a 390 px phone viewport.
-// Each test starts from an empty browser, so tests don't depend on each other.
+// Each test starts with setup done (a saved goal) and no batches, so the app opens on Home and
+// tests don't depend on each other.
 import { expect, test, type Page } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
+  // Runs before the app's own code on every load. Only seeds an empty browser, so a reload
+  // keeps whatever the app saved.
+  await page.addInitScript(() => {
+    if (localStorage.getItem('batchlog')) return;
+    const goal = { calories: 2600, protein: 195, carbs: 293, fat: 72 };
+    localStorage.setItem('batchlog', JSON.stringify({ goal }));
+  });
   await page.goto('./');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
 });
 
 // Add Ingredients: tap a food's +, type grams, and Add.

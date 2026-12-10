@@ -2,7 +2,6 @@
 // and appReducer refuses any transition that is not listed for the current screen.
 
 export const SCREENS = {
-  S1: 'Login / Sign up',
   S2: 'About You',
   S3: 'Daily Goal',
   S4: 'Home',
@@ -38,20 +37,15 @@ const T = (id: string, from: ScreenId, to: Target, event: string): Transition =>
 
 // from === to means a self-transition: the screen stays open and updates.
 export const TRANSITIONS: Transition[] = [
-  T('T1', 'S1', 'S1', 'toggle Log in / Sign up tab'),
-  T('T2', 'S1', 'S4', 'log in'),
-  T('T3', 'S1', 'S2', 'sign up'),
-  T('T4', 'S1', 'S1', 'invalid input [error]'),
-  T('T5', 'S1', 'S1', 'forgot password'),
   T('T6', 'S2', 'S3', 'save & next'),
   T('T7', 'S2', 'S3', 'skip'),
-  T('T8', 'S2', 'S1', 'back'),
   T('T9', 'S3', 'S3', 'pick preset'),
   T('T10', 'S3', 'S3', 'enter calories (macros auto-fill)'),
   T('T11', 'S3', 'S3', 'edit a macro'),
   T('T12', 'S3', 'S3', 'invalid goal [error]'),
   T('T13', 'S3', PREVIOUS, 'finish setup / save goal'),
   T('T14', 'S3', 'S2', 'back (setup)'),
+  T('T14b', 'S3', PREVIOUS, 'back (editing goal)'),
   T('T15', 'S3', 'S12', 'what are macros?'),
   T('T16', 'S12', PREVIOUS, 'got it'),
   T('T17', 'S4', 'S4', 'toggle macros panel'),
@@ -61,7 +55,6 @@ export const TRANSITIONS: Transition[] = [
   T('T21', 'S4', 'S3', 'edit goal'),
   T('T22', 'S4', 'S11', 'log other food'),
   T('T23', 'S4', 'S10', 'Summary tab'),
-  T('T24', 'S4', 'S1', 'log out'),
   T('T25', 'S4', 'S12', 'macros info'),
   T('T26', 'S5', 'S5', 'change name / days / meals per day'),
   T('T27', 'S5', 'S6', 'add ingredients'),
@@ -102,6 +95,7 @@ export const TRANSITIONS: Transition[] = [
   T('T61', 'S11', PREVIOUS, 'done'),
   T('T62', 'S4', 'S4', 'load demo data'),
   T('T63', 'S6', 'S6', 'remove ingredient from tray'),
+  T('T64', 'S4', 'S2', 'reset all data'),
 ];
 
 export function findTransition(from: ScreenId, id: string): Transition | undefined {

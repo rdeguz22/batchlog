@@ -73,17 +73,17 @@ export interface Container {
   fullWeight: number;
 }
 
-export interface Account {
-  name: string;
-  email: string;
-  passwordHash: string; // D8: never the plain password
+// F6: every field is optional.
+export interface Profile {
+  height?: number;
+  weight?: number;
+  age?: number;
+  sex?: string;
 }
 
 export interface AppData {
   schemaVersion: number;
-  accounts: Account[];
-  currentUser: string | null;
-  profile: { height?: number; weight?: number; age?: number; sex?: string };
+  profile: Profile;
   goal: Goal | null;
   batches: Batch[];
   log: LogEntry[];

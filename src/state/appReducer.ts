@@ -16,11 +16,21 @@ import {
   type BatchDraft,
 } from '../model/batchDraft';
 import { allFoods, createLabelFood } from '../model/foodRepository';
+import {
+  draftFrom,
+  draftToGoal,
+  pickPreset,
+  setCalories,
+  setMacro,
+  type GoalDraft,
+} from '../model/goalDraft';
 import { copyHomeDraft, makeHomeDemoBatches, type HomeBatchDraft } from '../model/HomeData';
 import { portionGrams, type LogTab } from '../model/logMethods';
+import type { PresetName } from '../model/macros';
 import { closeBatch, gramsLeft, logPortion } from '../model/nutrition';
-import type { AppData, Container, FoodState, LogMethodId } from '../model/types';
-import { validateContainer, validateLabel, type LabelForm } from '../model/validate';
+import { emptyData } from '../model/storage';
+import type { AppData, Container, FoodState, LogMethodId, Profile } from '../model/types';
+import { validateContainer, validateGoal, validateLabel, type LabelForm } from '../model/validate';
 import { findTransition, PREVIOUS, type ScreenId } from './transitions';
 
 export interface UiState {
@@ -33,6 +43,7 @@ export interface UiState {
   lastLoggedId: string | null; // shows the Portion logged card with Undo (F47)
   notice: string | null; // one-line confirmation, e.g. "Container saved" (I4)
   errors: Record<string, string>; // field -> message (I6)
+  goalDraft: GoalDraft | null; // Daily Goal while typing; kept across S12 and Back to S2 (F8, F14)
 }
 
 export interface AppState {
@@ -42,6 +53,10 @@ export interface AppState {
 
 // Every action is named after its transition in Figure 1.
 export type Action =
+  | { type: 'T6'; profile: Profile }
+  | { type: 'T9'; preset: PresetName }
+  | { type: 'T10'; value: string }
+  | { type: 'T11'; field: 'protein' | 'carbs' | 'fat'; value: string }
   | { type: 'T19' | 'T51' | 'T52'; batchId: string }
   | { type: 'T26'; patch: Partial<Pick<BatchDraft, 'name' | 'days' | 'mealsPerDay'>> }
   | { type: 'T28'; index: number }
@@ -69,11 +84,11 @@ export type Action =
   | { type: string; [key: string]: unknown };
 
 // Setup screens are never a place to "go back" to after setup is finished.
-const SETUP: ScreenId[] = ['S1', 'S2'];
-// Moves that start a fresh history: logging in or out, and the bottom navigation tabs.
-const RESETS = new Set(['T2', 'T24', 'T23', 'T55', 'T56']);
+const SETUP: ScreenId[] = ['S2'];
+// Moves that start a fresh history: the setup steps and the bottom navigation tabs.
+const RESETS = new Set(['T6', 'T7', 'T14', 'T23', 'T55', 'T56', 'T64']);
 
-export function initialState(data: AppData, screen: ScreenId = 'S1'): AppState {
+export function initialState(data: AppData, screen: ScreenId = 'S4'): AppState {
   return {
     data,
     ui: {
@@ -85,6 +100,7 @@ export function initialState(data: AppData, screen: ScreenId = 'S1'): AppState {
       lastLoggedId: null,
       notice: null,
       errors: {},
+      goalDraft: null,
     },
   };
 }
@@ -128,6 +144,53 @@ export function appReducer(state: AppState, action: Action): AppState {
 
   // Data changes first, then navigation.
   switch (action.type) {
+    // ---------- S2 About You ----------
+    case 'T6': {
+      // F6: save whatever was entered (all optional), then Daily Goal.
+      const { profile } = action as Extract<Action, { type: 'T6' }>;
+      return { data: { ...state.data, profile }, ui: navigate(state.ui, t.id, t.to) };
+    }
+
+    case 'T7':
+      // F7: Skip saves nothing.
+      return { data: { ...state.data, profile: {} }, ui: navigate(state.ui, t.id, t.to) };
+
+    // ---------- S3 Daily Goal ----------
+    case 'T9':
+    case 'T10':
+    case 'T11': {
+      // F9–F11: self-transitions that only change the form, so the screen stays.
+      const draft = state.ui.goalDraft ?? draftFrom(state.data.goal);
+      const a = action as Extract<Action, { type: 'T9' | 'T10' | 'T11' }>;
+      const next =
+        a.type === 'T9'
+          ? pickPreset(a.preset)
+          : a.type === 'T10'
+            ? setCalories(draft, a.value)
+            : setMacro(draft, a.field, a.value);
+      return { ...state, ui: { ...state.ui, goalDraft: next, errors: {} } };
+    }
+
+    case 'T13': {
+      // F12 / F13: an invalid goal is T12 (stay and show the error); a valid one is saved.
+      const goal = draftToGoal(state.ui.goalDraft ?? draftFrom(state.data.goal));
+      const result = validateGoal(goal);
+      if (!result.ok) return stay(state, result.field, result.message);
+      return {
+        data: { ...state.data, goal },
+        ui: { ...navigate(state.ui, t.id, t.to), goalDraft: null },
+      };
+    }
+
+    case 'T14b':
+      // Back while editing a saved goal: drop the unsaved changes.
+      return { ...state, ui: { ...navigate(state.ui, t.id, t.to), goalDraft: null } };
+
+    case 'T64':
+      // Replaces Log out (no accounts): erase everything and run setup again.
+      return { data: emptyData(), ui: navigate(state.ui, t.id, t.to) };
+
+    // ---------- S4 Home ----------
     case 'T18':
     case 'T56':
       return {
@@ -376,7 +439,7 @@ export function appReducer(state: AppState, action: Action): AppState {
       };
     }
 
-    // TODO: a case for each remaining data-changing transition (T2, T3, T6, T13, T58, T60 ...),
+    // TODO: a case for each remaining data-changing transition (T58, T60 ...),
     // following validate -> call the model -> return next state.
 
     default:

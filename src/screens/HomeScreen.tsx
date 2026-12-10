@@ -34,6 +34,7 @@ function ProgressBar({ value, goal, label }: { value: number; goal: number; labe
 export function HomeScreen({ state, dispatch }: ScreenProps) {
   const [showMacros, setShowMacros] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
   const today = useToday();
   const { batches, log } = state.data;
   const goal = state.data.goal ?? applyPreset('Cut');
@@ -63,19 +64,44 @@ export function HomeScreen({ state, dispatch }: ScreenProps) {
         <button
           type="button"
           className="home-menu-button"
-          data-action="home-menu"
           aria-label="More options"
           aria-expanded={showMenu}
           aria-controls={showMenu ? 'home-menu' : undefined}
-          onClick={() => setShowMenu(!showMenu)}
+          onClick={() => {
+            setShowMenu(!showMenu);
+            setConfirmReset(false);
+          }}
         >
           ···
         </button>
         {showMenu && (
           <div className="home-menu" id="home-menu">
-            <button type="button" data-action="T24" onClick={() => dispatch({ type: 'T24' })}>
-              Log out
-            </button>
+            {confirmReset ? (
+              <div role="alertdialog" aria-labelledby="reset-title" className="home-reset">
+                <p id="reset-title">
+                  <strong>Erase everything?</strong>
+                </p>
+                <p className="home-muted">
+                  Your goal, batches, logged portions and containers are deleted from this device.
+                  This can’t be undone.
+                </p>
+                <button type="button" onClick={() => setConfirmReset(false)}>
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="home-danger"
+                  data-action="T64"
+                  onClick={() => dispatch({ type: 'T64' })}
+                >
+                  Erase all
+                </button>
+              </div>
+            ) : (
+              <button type="button" onClick={() => setConfirmReset(true)}>
+                Reset all data
+              </button>
+            )}
           </div>
         )}
       </header>

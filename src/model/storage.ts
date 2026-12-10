@@ -8,8 +8,6 @@ export const SCHEMA_VERSION = 1;
 export function emptyData(): AppData {
   return {
     schemaVersion: SCHEMA_VERSION,
-    accounts: [],
-    currentUser: null,
     profile: {},
     goal: null,
     batches: [],

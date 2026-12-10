@@ -3,14 +3,21 @@ import { SCREEN_COMPONENTS } from '../../src/screens';
 import { PREVIOUS, SCREENS, TRANSITIONS } from '../../src/state/transitions';
 
 describe('transition table matches Figure 1', () => {
-  it('has T1–T61 plus T29b, each once', () => {
+  // Login was removed (instructor feedback): T1–T5, T8 and T24 are gone; IDs are not renumbered.
+  const REMOVED = ['T1', 'T2', 'T3', 'T4', 'T5', 'T8', 'T24'];
+
+  it('has T6–T61 minus the login arrows, plus T14b and T29b, each once', () => {
     const ids = TRANSITIONS.map((t) => t.id);
     expect(new Set(ids).size).toBe(ids.length);
-    for (let i = 1; i <= 61; i++) expect(ids).toContain(`T${i}`);
+    for (let i = 1; i <= 61; i++) {
+      if (REMOVED.includes(`T${i}`)) expect(ids).not.toContain(`T${i}`);
+      else expect(ids).toContain(`T${i}`);
+    }
+    expect(ids).toContain('T14b');
     expect(ids).toContain('T29b');
   });
 
-  it('only uses states S1–S12', () => {
+  it('only uses states S2–S12', () => {
     for (const t of TRANSITIONS) {
       expect(SCREENS).toHaveProperty(t.from);
       if (t.to !== PREVIOUS) expect(SCREENS).toHaveProperty(t.to);

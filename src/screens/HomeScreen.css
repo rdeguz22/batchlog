@@ -76,13 +76,28 @@ body:has(.batch-home) {
 }
 .home-menu {
   position: absolute;
-  z-index: 3;
+  z-index: 6;
   right: 0;
   top: 100%;
-  background: var(--home-card);
+  margin-top: 6px;
   padding: 6px;
-  border-radius: 12px;
+  background: var(--home-card);
   border: 1px solid var(--home-line);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+.home-reset {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 240px;
+  padding: 6px;
+}
+.batch-home .home-danger {
+  background: #ff8a80;
+  border-color: #ff8a80;
+  color: #1d1d1b;
+  font-weight: 600;
 }
 .home-card {
   display: flex;

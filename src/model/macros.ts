@@ -6,7 +6,7 @@ export const DEFAULT_SPLIT = { protein: 0.3, carbs: 0.45, fat: 0.25 };
 export const PRESETS = { Cut: 2200, Maintain: 2600, Bulk: 3000 } as const;
 export type PresetName = keyof typeof PRESETS;
 
-type Split = typeof DEFAULT_SPLIT;
+export type Split = { protein: number; carbs: number; fat: number };
 type Macros = Omit<Goal, 'calories'>;
 
 // F10: suggestMacros(2800) -> { protein: 210, carbs: 315, fat: 78 }
@@ -35,14 +35,18 @@ export function macroCheck(goal: Goal): { diff: number; message: string | null }
   return { diff, message: `${Math.abs(diff)} kcal ${diff > 0 ? 'over' : 'under'} your goal` };
 }
 
-// F11: when calories change after the user edited macros, keep their split.
-export function rescale(goal: Goal, newCalories: number): Goal {
+// The share of calories from each macro, e.g. 210/315/78 g -> about 0.30/0.45/0.25.
+export function splitOf(goal: Macros): Split {
   const total = macroCalories(goal);
-  if (total === 0) return { calories: newCalories, ...suggestMacros(newCalories) };
-  const split = {
+  return {
     protein: (goal.protein * KCAL_PER_GRAM.protein) / total,
     carbs: (goal.carbs * KCAL_PER_GRAM.carbs) / total,
     fat: (goal.fat * KCAL_PER_GRAM.fat) / total,
   };
-  return { calories: newCalories, ...suggestMacros(newCalories, split) };
+}
+
+// F11: when calories change after the user edited macros, keep their split.
+export function rescale(goal: Goal, newCalories: number): Goal {
+  if (macroCalories(goal) === 0) return { calories: newCalories, ...suggestMacros(newCalories) };
+  return { calories: newCalories, ...suggestMacros(newCalories, splitOf(goal)) };
 }

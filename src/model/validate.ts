@@ -112,4 +112,4 @@ export function validateLabel(label: LabelForm, foods: Food[]): ValidationResult
   return OK;
 }
 
-// TODO F4 validateAuth, F55 quickAdd
+// TODO F55 quickAdd
