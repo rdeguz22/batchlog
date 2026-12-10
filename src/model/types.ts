@@ -60,6 +60,12 @@ export interface LogEntry {
   timestamp: string;
 }
 
+// Pot weights bundled in foods.json, subtracted from the scale reading (F35).
+export interface Pot {
+  name: string;
+  grams: number;
+}
+
 // D4
 export interface Container {
   name: string;
@@ -83,4 +89,5 @@ export interface AppData {
   log: LogEntry[];
   containers: Container[];
   customFoods: Food[];
+  lastAmounts: Record<string, number>; // D7: last grams used for each food, by name
 }

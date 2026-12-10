@@ -1,0 +1,337 @@
+/* Batch screens S5–S9. Same palette as Home (.batch-home), scoped to .flow. */
+.flow {
+  --bg: #181916;
+  --ink: #f1f0eb;
+  --muted: #aaa9a3;
+  --accent: #a8c8ed;
+  --accent-ink: #10233a;
+  --warn: #f2a459;
+  --error: #ff8a80;
+  --ok: #9fd8a8;
+  --card: #22221f;
+  --line: #3b3c36;
+  color: var(--ink);
+  background: var(--bg);
+  max-width: 480px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 16px 16px 0;
+  gap: 14px;
+  font-size: 15px;
+  line-height: 1.4;
+}
+body:has(.flow) {
+  background: #111210;
+}
+.flow p {
+  margin: 0;
+}
+.flow h1 {
+  font-size: 24px;
+  line-height: 1.15;
+}
+
+/* I2: every tap target is at least 44 x 44 px with a visible outline. */
+.flow button {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 9px 12px;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid #6a6b63;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.flow button:focus-visible,
+.flow input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+/* I3: unusable buttons are grey; the reason sits underneath. */
+.flow button:disabled {
+  color: #77776f;
+  border-color: #44453f;
+  background: #262622;
+  cursor: not-allowed;
+}
+.flow button.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+.flow .flow-primary {
+  width: 100%;
+  min-height: 50px;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 650;
+}
+.flow .flow-danger {
+  border-color: var(--warn);
+  color: var(--warn);
+}
+.flow .flow-link {
+  border-style: dashed;
+  color: var(--accent);
+  text-align: left;
+  align-self: flex-start;
+}
+.flow .flow-center {
+  align-self: center;
+}
+.flow .flow-small {
+  min-height: 44px;
+  padding: 6px 10px;
+  white-space: nowrap;
+}
+.flow .flow-back,
+.flow .flow-icon {
+  flex: none;
+}
+
+.flow input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  color: var(--ink);
+  background: #2a2a26;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font: inherit;
+}
+
+.flow-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.flow-title {
+  min-width: 0;
+}
+.flow-muted {
+  color: var(--muted);
+}
+.flow-lead {
+  font-size: 16px;
+}
+.flow-note {
+  color: var(--muted);
+  font-size: 13px;
+}
+.flow-label {
+  display: block;
+  font-weight: 500;
+  margin-bottom: 6px;
+}
+.flow-field {
+  display: block;
+  min-width: 0;
+}
+.flow-section {
+  font-size: 15px;
+  font-weight: 650;
+  margin: 6px 0 0;
+}
+.flow-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  min-width: 0;
+}
+.flow-card.flow-tight {
+  gap: 4px;
+}
+.flow-card-title {
+  font-size: 16px;
+  margin: 0;
+}
+.flow-highlight {
+  border-color: var(--accent);
+}
+.flow-warn {
+  border-color: var(--warn);
+}
+.flow-empty {
+  align-items: flex-start;
+}
+.flow-big {
+  font-size: 26px;
+  font-weight: 650;
+}
+.flow-pill {
+  border-radius: 999px;
+  padding: 4px 10px;
+  background: #30312c;
+  white-space: nowrap;
+}
+.flow-ok {
+  color: var(--ok);
+}
+.flow .error {
+  color: var(--error);
+}
+.flow-reason {
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.flow-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.flow-grow {
+  flex: 1;
+  min-width: 0;
+}
+.flow-kv {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.flow-grid2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.flow-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.flow .flow-day {
+  min-width: 52px;
+}
+
+.flow-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.flow-list > li {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.flow-list > li:last-child {
+  border-bottom: 0;
+}
+
+.flow-tabs {
+  display: flex;
+  gap: 6px;
+}
+.flow-tabs button {
+  flex: 1;
+}
+
+.flow-stepper-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.flow-stepper-row output {
+  flex: 1;
+  text-align: center;
+  font-size: 18px;
+  font-weight: 650;
+}
+
+/* S6 food rows */
+.flow .food-search {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.flow-food {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.flow .flow-check {
+  width: 44px;
+  padding: 0;
+  font-size: 18px;
+}
+.flow-food.on .flow-check {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+.flow-states {
+  display: flex;
+  gap: 6px;
+  padding-left: 54px;
+}
+.flow-states button {
+  min-height: 44px;
+  padding: 4px 12px;
+  font-size: 13px;
+}
+.flow-grams {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-left: 54px;
+}
+.flow-grams input {
+  width: 110px;
+  flex: none;
+}
+
+/* S9 logged bar */
+.flow-bar {
+  height: 10px;
+  background: #30312c;
+  border-radius: 999px;
+  overflow: hidden;
+}
+.flow-bar > div {
+  height: 100%;
+  background: var(--accent);
+}
+
+/* The main action stays reachable at the bottom of the screen. */
+.flow-foot {
+  position: sticky;
+  bottom: 0;
+  margin: auto -16px 0;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+}
+
+/* The shared gauge, recoloured for the dark theme (I8 still turns it orange). */
+.flow .gauge {
+  background: #30312c;
+}
+.flow .gauge-fill {
+  background: var(--accent);
+}
+.flow .gauge.low .gauge-fill {
+  background: var(--warn);
+}
+.flow .gauge .tag {
+  position: absolute;
+  right: 0;
+  top: -26px;
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  color: #2b1600;
+  background: var(--warn);
+}

@@ -1,12 +1,455 @@
-import { Header } from '../components/Header';
+import { useState } from 'react';
+import { ErrorMessage } from '../components/ErrorMessage';
+import { fmt, longDate, oneDecimal, toNumber } from '../components/format';
+import { Gauge } from '../components/Gauge';
+import { TopBar } from '../components/TopBar';
+import { useToday } from '../hooks/useToday';
+import { capacity, LOG_METHODS, type LogTab } from '../model/logMethods';
+import { closedSummary, gramsLeft, percentLeft, perMeal, portionValues } from '../model/nutrition';
+import type { Batch, Container, LogEntry } from '../model/types';
+import type { Action } from '../state/appReducer';
 import type { ScreenProps } from './types';
+import './batchFlow.css';
 
-// S8 Batch. TODO: build this screen (F42–F49).
-export function BatchScreen(_props: ScreenProps) {
+// S8 Batch (F42–F49). Logging by weight, by container, or by weighing what's left all send
+// T44; the reducer picks the matching strategy, and Undo (T46) removes that one entry.
+export function BatchScreen({ state, dispatch }: ScreenProps) {
+  const { data, ui } = state;
+  const batch = data.batches.find((b) => b.id === ui.openBatchId);
+  const done = (
+    <footer className="flow-foot">
+      <button
+        type="button"
+        className="flow-primary"
+        data-action="T49"
+        onClick={() => dispatch({ type: 'T49' })}
+      >
+        Done
+      </button>
+    </footer>
+  );
+
+  if (!batch || batch.closed) {
+    return (
+      <main className="flow">
+        <TopBar title="Batch" />
+        <p className="flow-muted">
+          {batch ? 'This batch is closed.' : 'This batch isn’t on this device anymore.'}
+        </p>
+        {done}
+      </main>
+    );
+  }
+
+  const left = gramsLeft(batch, data.log);
+  const pct = percentLeft(batch, data.log);
+  const low = pct <= 10;
+  const last = data.log.find((e) => e.id === ui.lastLoggedId);
+
   return (
-    <main>
-      <Header title="Batch" />
-      <p className="muted">S8 is not built yet.</p>
+    <main className="flow">
+      <TopBar
+        title={batch.name}
+        subtitle={`Made ${longDate(batch.createdDate)}, ${fmt(batch.cookedWeight)} g cooked`}
+        left={
+          <button
+            type="button"
+            className="flow-back"
+            data-action="T49"
+            aria-label="Back"
+            onClick={() => dispatch({ type: 'T49' })}
+          >
+            ←
+          </button>
+        }
+      />
+
+      {last ? (
+        <section className="flow-card flow-highlight" role="status" aria-label="Portion logged">
+          <div className="flow-row">
+            <strong className="flow-grow">✓ Portion logged</strong>
+            <span className="flow-pill">
+              {fmt(last.grams)} g, {fmt(last.calories)} kcal
+            </span>
+          </div>
+          <p className="flow-muted">Left in batch</p>
+          <Gauge percentLeft={pct} />
+          <div className="flow-row">
+            <span className="flow-muted flow-grow">
+              {fmt(left)} g, {Math.round(pct)}%
+            </span>
+            <button
+              type="button"
+              className="flow-small"
+              data-action="T46"
+              onClick={() => dispatch({ type: 'T46' })}
+            >
+              ↶ Undo
+            </button>
+          </div>
+        </section>
+      ) : (
+        <LeftCard batch={batch} left={left} pct={pct} low={low} />
+      )}
+
+      {/* A successful log or save remounts its form, which clears the fields. */}
+      <LogPortionCard
+        key={ui.lastLoggedId ?? 'none'}
+        batch={batch}
+        left={left}
+        tab={ui.logTab}
+        containers={data.containers}
+        selectedContainer={ui.selectedContainer}
+        error={ui.errors.portion}
+        dispatch={dispatch}
+      />
+
+      <ContainerCard
+        key={`containers-${data.containers.length}`}
+        error={ui.errors.container}
+        notice={ui.notice}
+        dispatch={dispatch}
+      />
+
+      <CloseSection batch={batch} log={data.log} low={low} dispatch={dispatch} />
+
+      {done}
     </main>
+  );
+}
+
+function LeftCard({
+  batch,
+  left,
+  pct,
+  low,
+}: {
+  batch: Batch;
+  left: number;
+  pct: number;
+  low: boolean;
+}) {
+  const per100 = portionValues(batch, 100);
+  return (
+    <section className="flow-card" aria-label="Left in batch">
+      <div className="flow-row">
+        <p className="flow-muted flow-grow">Left in batch</p>
+        {!low && <p className="flow-muted">{Math.round(pct)}%</p>}
+      </div>
+      <p className="flow-big">{fmt(left)} g</p>
+      <Gauge percentLeft={pct} />
+      <p className="flow-muted">
+        Per 100 g: {fmt(per100.kcal)} kcal, P {oneDecimal(per100.protein)}, C{' '}
+        {oneDecimal(per100.carbs)}, F {oneDecimal(per100.fat)}
+      </p>
+    </section>
+  );
+}
+
+function LogPortionCard({
+  batch,
+  left,
+  tab,
+  containers,
+  selectedContainer,
+  error,
+  dispatch,
+}: {
+  batch: Batch;
+  left: number;
+  tab: LogTab;
+  containers: Container[];
+  selectedContainer: string | null;
+  error?: string;
+  dispatch: (a: Action) => void;
+}) {
+  const [grams, setGrams] = useState('');
+  const [leftNow, setLeftNow] = useState('');
+  const method = LOG_METHODS.find((m) => m.id === tab)!;
+  const planned = perMeal(batch.cookedWeight, batch.days * batch.mealsPerDay);
+  const container = containers.find((c) => c.name === selectedContainer);
+
+  // F43: the live preview while typing (I4). Only the tap on Log portion changes data.
+  const values = (g: number) => {
+    const v = portionValues(batch, g);
+    return `${fmt(v.kcal)} kcal, ${fmt(v.protein)} g protein, ${fmt(v.carbs)} g carbs, ${fmt(v.fat)} g fat`;
+  };
+  const preview = (g: number) => `${fmt(g)} g is ${values(g)}.`;
+
+  const log = () =>
+    dispatch({
+      type: 'T44',
+      method: tab,
+      grams: toNumber(grams),
+      containerName: selectedContainer,
+      leftNow: toNumber(leftNow),
+      now: new Date().toISOString(),
+    });
+
+  let body;
+  if (tab === 'container') {
+    body =
+      containers.length === 0 ? (
+        <p className="flow-muted">No containers yet. Save one below.</p>
+      ) : (
+        <>
+          <div className="flow-chips" role="group" aria-label="Saved containers">
+            {containers.map((c) => (
+              <button
+                key={c.name}
+                type="button"
+                data-action="T43"
+                aria-pressed={c.name === selectedContainer}
+                className={c.name === selectedContainer ? 'on' : undefined}
+                onClick={() => dispatch({ type: 'T43', tab: 'container', container: c.name })}
+              >
+                {c.name}, {fmt(capacity(c))} g
+              </button>
+            ))}
+          </div>
+          <p className="flow-muted" aria-live="polite">
+            {container
+              ? `A full ${container.name} holds ${fmt(capacity(container))} g: ${values(capacity(container))}.`
+              : 'Pick the container you filled.'}
+          </p>
+        </>
+      );
+  } else if (tab === 'weighRest') {
+    const now = toNumber(leftNow);
+    const eaten = left - now;
+    body = (
+      <>
+        <label className="flow-field">
+          <span className="flow-label">What’s left now weighs (g)</span>
+          <input
+            type="number"
+            inputMode="numeric"
+            min={0}
+            value={leftNow}
+            onChange={(e) => setLeftNow(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && log()}
+          />
+        </label>
+        <p className="flow-muted" aria-live="polite">
+          {now >= 0 && eaten > 0
+            ? `That logs ${fmt(eaten)} g: ${values(eaten)}.`
+            : `Weigh it without the pot. ${fmt(left)} g was left before this portion.`}
+        </p>
+      </>
+    );
+  } else {
+    const g = toNumber(grams);
+    body = (
+      <>
+        <label className="flow-field">
+          <span className="flow-label">Portion weight (g)</span>
+          <input
+            type="number"
+            inputMode="numeric"
+            min={1}
+            placeholder={String(planned)}
+            value={grams}
+            onChange={(e) => setGrams(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && log()}
+          />
+        </label>
+        <p className="flow-muted" aria-live="polite">
+          {g > 0 ? preview(g) : `Your planned portion is ${fmt(planned)} g.`}
+        </p>
+      </>
+    );
+  }
+
+  return (
+    <section className="flow-card" aria-labelledby="log-title">
+      <h2 id="log-title" className="flow-card-title">
+        Log a portion
+      </h2>
+      <div className="flow-tabs" role="tablist" aria-label="How to log">
+        {LOG_METHODS.map((m) => (
+          <button
+            key={m.id}
+            type="button"
+            role="tab"
+            aria-selected={tab === m.id}
+            className={tab === m.id ? 'on' : undefined}
+            data-action="T43"
+            onClick={() => dispatch({ type: 'T43', tab: m.id })}
+          >
+            {m.label}
+          </button>
+        ))}
+      </div>
+      <p className="flow-note">{method.helper}</p>
+      {body}
+      <ErrorMessage message={error} />
+      <button type="button" className="flow-primary" data-action="T44" onClick={log}>
+        Log portion
+      </button>
+    </section>
+  );
+}
+
+// F48: weigh a container empty and full once, then log it without the scale.
+function ContainerCard({
+  error,
+  notice,
+  dispatch,
+}: {
+  error?: string;
+  notice: string | null;
+  dispatch: (a: Action) => void;
+}) {
+  const [name, setName] = useState('');
+  const [empty, setEmpty] = useState('');
+  const [full, setFull] = useState('');
+  const holds = toNumber(full) - toNumber(empty);
+
+  return (
+    <section className="flow-card" aria-labelledby="container-title">
+      <h2 id="container-title" className="flow-card-title">
+        Save a container
+      </h2>
+      <p className="flow-muted">
+        Weigh a container empty and full of this batch. Next time, log it without the scale.
+      </p>
+      <label className="flow-field">
+        <span className="flow-label">Name</span>
+        <input
+          value={name}
+          placeholder="Glass box, 1 L"
+          onChange={(e) => setName(e.target.value)}
+        />
+      </label>
+      <div className="flow-grid2">
+        <label className="flow-field">
+          <span className="flow-label">Empty (g)</span>
+          <input
+            type="number"
+            inputMode="numeric"
+            min={1}
+            value={empty}
+            onChange={(e) => setEmpty(e.target.value)}
+          />
+        </label>
+        <label className="flow-field">
+          <span className="flow-label">Full (g)</span>
+          <input
+            type="number"
+            inputMode="numeric"
+            min={1}
+            value={full}
+            onChange={(e) => setFull(e.target.value)}
+          />
+        </label>
+      </div>
+      <div className="flow-row">
+        <span className="flow-muted flow-grow" aria-live="polite">
+          Holds {holds > 0 ? `${fmt(holds)} g` : '– g'}
+        </span>
+        <button
+          type="button"
+          className="flow-small"
+          data-action="T47"
+          onClick={() =>
+            dispatch({
+              type: 'T47',
+              container: { name, emptyWeight: toNumber(empty), fullWeight: toNumber(full) },
+            })
+          }
+        >
+          Save container
+        </button>
+      </div>
+      <ErrorMessage message={error} />
+      {notice && (
+        <p className="flow-ok" role="status">
+          {notice}
+        </p>
+      )}
+    </section>
+  );
+}
+
+// F49: a Close batch card at 10% or less left; above that, a smaller "close early" link.
+// Closing can't be undone, so it asks once before sending T48.
+function CloseSection({
+  batch,
+  log,
+  low,
+  dispatch,
+}: {
+  batch: Batch;
+  log: LogEntry[];
+  low: boolean;
+  dispatch: (a: Action) => void;
+}) {
+  const [confirming, setConfirming] = useState(false);
+  const today = useToday();
+  const s = closedSummary(batch, log);
+
+  if (confirming) {
+    return (
+      <section className="flow-card flow-warn" role="alertdialog" aria-labelledby="confirm-title">
+        <h2 id="confirm-title" className="flow-card-title">
+          Close {batch.name}?
+        </h2>
+        <p className="flow-muted">
+          It moves out of your fridge and can’t be reopened. {fmt(s.unlogged)} g is still unlogged.
+        </p>
+        <div className="flow-grid2">
+          <button type="button" onClick={() => setConfirming(false)}>
+            Keep it open
+          </button>
+          <button
+            type="button"
+            className="flow-danger"
+            data-action="T48"
+            onClick={() => dispatch({ type: 'T48', today })}
+          >
+            Close batch
+          </button>
+        </div>
+      </section>
+    );
+  }
+
+  if (!low) {
+    return (
+      <button
+        type="button"
+        className="flow-link flow-center"
+        data-action="T48"
+        onClick={() => setConfirming(true)}
+      >
+        Close this batch early
+      </button>
+    );
+  }
+
+  return (
+    <section className="flow-card flow-warn" aria-labelledby="close-title">
+      <h2 id="close-title" className="flow-card-title">
+        Close batch
+      </h2>
+      <p className="flow-muted">
+        Only {Math.round(100 - s.percentLogged)}% is left. Close it once the last portion is logged.
+      </p>
+      <div className="flow-kv">
+        <span>Cooked</span>
+        <span>{fmt(s.cooked)} g</span>
+      </div>
+      <div className="flow-kv">
+        <span>Logged</span>
+        <span>{fmt(s.logged)} g</span>
+      </div>
+      <div className="flow-kv">
+        <span>Left unlogged</span>
+        <span>{fmt(s.unlogged)} g</span>
+      </div>
+      <button type="button" data-action="T48" onClick={() => setConfirming(true)}>
+        Close batch
+      </button>
+    </section>
   );
 }

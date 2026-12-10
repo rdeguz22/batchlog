@@ -17,8 +17,5 @@ test('T18: Start a new batch opens New Batch', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'New Batch' })).toBeVisible();
 });
 
-// Flows to write as screens get built:
+// Flows to write as screens get built (batch flows are in batch.spec.ts):
 test.fixme('F1–F3 sign up opens About You', async () => {});
-test.fixme('F26 Next is disabled with a reason until a name and ingredient exist', async () => {});
-test.fixme('F40 Save batch opens the batch at 100% and adds it to Home', async () => {});
-test.fixme('D1 a batch is still listed after reload', async () => {});

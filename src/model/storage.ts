@@ -16,6 +16,7 @@ export function emptyData(): AppData {
     log: [],
     containers: [],
     customFoods: [],
+    lastAmounts: {},
   };
 }
 
