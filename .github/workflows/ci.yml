@@ -17,7 +17,9 @@ concurrency:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    # Pinned, not ubuntu-latest: Playwright 1.55 can install its browsers on Ubuntu 24.04 but
+    # not on 26.04, which ubuntu-latest moved to. Raise both together when upgrading Playwright.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -63,7 +65,7 @@ jobs:
     # Only from main, and only after every check above passed.
     needs: test
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       pages: write # publish to GitHub Pages
