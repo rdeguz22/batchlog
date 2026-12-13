@@ -1,6 +1,7 @@
 // Reducer tests for the batch transitions T26–T50: what each tap does to the data and
 // which screen opens. Named by requirement so this file reads as the batch part's spec.
 import { describe, expect, it } from 'vitest';
+import { copyHomeDraft } from '../../src/model/HomeData';
 import { gramsLeft } from '../../src/model/nutrition';
 import { emptyData } from '../../src/model/storage';
 import { appReducer, initialState, type Action, type AppState } from '../../src/state/appReducer';
@@ -70,6 +71,65 @@ describe('S5 New Batch', () => {
     expect(s.ui.screen).toBe('S4');
     expect(s.ui.batchDraft).toBeUndefined();
     expect(run(s, { type: 'T18' }).ui.batchDraft!.ingredients).toEqual([]);
+  });
+});
+
+// F18: reusing a past batch (or an example) starts a new draft from it. The copy can be edited
+// freely; the batch it came from never changes.
+describe('F18 reuse a batch', () => {
+  // A fresh batch per test, so one test changing it can't affect another.
+  const savedBatch = () =>
+    testBatch({
+      days: 4,
+      mealsPerDay: 2,
+      ingredients: [
+        { food: 'Penne', state: 'dry', grams: 500 },
+        { food: 'Chicken breast', state: 'raw', grams: 1000 },
+      ],
+    });
+
+  it('copyHomeDraft() returns a draft with the same name, days, meals and ingredients', () => {
+    const saved = savedBatch();
+    expect(copyHomeDraft(saved)).toEqual({
+      name: 'Chicken penne',
+      days: 4,
+      mealsPerDay: 2,
+      ingredients: saved.ingredients,
+    });
+  });
+
+  it('copyHomeDraft() copies each ingredient, so editing the draft leaves the batch alone', () => {
+    const saved = savedBatch();
+    const draft = copyHomeDraft(saved);
+    draft.ingredients[0].grams = 1;
+    draft.ingredients.pop();
+    expect(saved.ingredients).toEqual([
+      { food: 'Penne', state: 'dry', grams: 500 },
+      { food: 'Chicken breast', state: 'raw', grams: 1000 },
+    ]);
+  });
+
+  it('T20: tapping a recent batch opens New Batch filled from it', () => {
+    const saved = savedBatch();
+    const s = run(initialState(dataWith(saved), 'S4'), {
+      type: 'T20',
+      draft: copyHomeDraft(saved),
+    });
+    expect(s.ui.screen).toBe('S5');
+    expect(s.ui.batchDraft).toMatchObject({ name: 'Chicken penne', days: 4, mealsPerDay: 2 });
+    expect(s.ui.batchDraft!.ingredients).toHaveLength(2);
+  });
+
+  it('T20: renaming and removing from the copy does not change the saved batch', () => {
+    const saved = savedBatch();
+    const s = run(
+      initialState(dataWith(saved), 'S4'),
+      { type: 'T20', draft: copyHomeDraft(saved) },
+      { type: 'T26', patch: { name: 'Penne, take two' } },
+      { type: 'T28', index: 0 },
+    );
+    expect(s.ui.batchDraft!.name).toBe('Penne, take two');
+    expect(s.data.batches[0]).toEqual(saved);
   });
 });
 

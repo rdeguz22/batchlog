@@ -1,8 +1,9 @@
-import { useState, type ChangeEvent } from 'react';
-import { ErrorMessage } from '../components/ErrorMessage';
+import { useState } from 'react';
 import { FoodSearchList } from '../components/FoodSearchList';
-import { fmt, toNumber } from '../components/format';
+import { fmt } from '../components/format';
 import { Header } from '../components/Header';
+import { FoodRow, LabelForm } from '../components/FoodPicker';
+import { Icon, type IconName } from '../components/Icon';
 import { allFoods, defaultState } from '../model/foodRepository';
 import { batchTotals } from '../model/nutrition';
 import type { Food, FoodState } from '../model/types';
@@ -12,35 +13,7 @@ import './AddIngredientsScreen.css';
 
 type Tab = 'search' | 'label';
 
-// Stroke icons from the mockup (24 x 24 viewBox).
-const PATHS = {
-  back: 'M19 12H5M11 6l-6 6 6 6',
-  x: 'M6 6l12 12M18 6L6 18',
-  plus: 'M12 5v14M5 12h14',
-  search: 'M16 10a6 6 0 1 1-12 0a6 6 0 0 1 12 0M14.5 14.5L20 20',
-  label: 'M6 3h8l5 5v13H6zM14 3v5h5M9 13h7M9 17h7',
-};
-
-function Icon({ name, size = 18 }: { name: keyof typeof PATHS; size?: number }) {
-  return (
-    <svg
-      className="ai-icon"
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.8}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d={PATHS[name]} />
-    </svg>
-  );
-}
-
-const TABS: [Tab, keyof typeof PATHS, string][] = [
+const TABS: [Tab, IconName, string][] = [
   ['search', 'search', 'Search'],
   ['label', 'label', 'Label'],
 ];
@@ -155,6 +128,8 @@ export function AddIngredientsScreen({ state, dispatch }: ScreenProps) {
                 lastAmount={lastAmounts[food.name]}
                 isOpen={open === food.name}
                 error={open === food.name ? errors.grams : undefined}
+                action="T33"
+                hint="Weigh it before it goes in the pot."
                 onToggle={() => setOpen(open === food.name ? null : food.name)}
                 onState={(s) => {
                   setStates({ ...states, [food.name]: s });
@@ -166,7 +141,13 @@ export function AddIngredientsScreen({ state, dispatch }: ScreenProps) {
           />
         </div>
         {tab === 'label' && (
-          <LabelForm error={errors.label} onSave={(label) => dispatch({ type: 'T36', label })} />
+          <LabelForm
+            error={errors.label}
+            action="T36"
+            amountLabel="Amount used (g)"
+            submitLabel="Save and add"
+            onSave={(label) => dispatch({ type: 'T36', label })}
+          />
         )}
       </div>
 
@@ -188,218 +169,5 @@ export function AddIngredientsScreen({ state, dispatch }: ScreenProps) {
         </button>
       </footer>
     </main>
-  );
-}
-
-// One food: name and raw / cooked / dry on top, values per 100 g below, and a + button.
-// "+ 500 g" adds the amount used last time in one tap (D7).
-function FoodRow({
-  food,
-  source,
-  foodState,
-  lastAmount,
-  isOpen,
-  error,
-  onToggle,
-  onState,
-  onAdd,
-}: {
-  food: Food;
-  source: string;
-  foodState: FoodState;
-  lastAmount?: number;
-  isOpen: boolean;
-  error?: string;
-  onToggle: () => void;
-  onState: (s: FoodState) => void;
-  onAdd: (grams: number) => void;
-}) {
-  const v = food.states[foodState]!;
-  const states = Object.keys(food.states) as FoodState[];
-
-  return (
-    <>
-      <div className="ai-r">
-        <div className="ai-grow">
-          <div className="ai-rt">
-            <button type="button" className="ai-nb" aria-expanded={isOpen} onClick={onToggle}>
-              {food.name}
-            </button>
-            {states.length > 1 ? (
-              <span className="ai-vt" role="group" aria-label={`${food.name} state`}>
-                {states.map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    data-action="T34"
-                    aria-pressed={s === foodState}
-                    className={s === foodState ? 'on' : undefined}
-                    onClick={() => onState(s)}
-                  >
-                    {s}
-                  </button>
-                ))}
-              </span>
-            ) : (
-              <span className="ai-m">{states[0]}</span>
-            )}
-          </div>
-          <p className="ai-m">
-            {fmt(v.kcal)} kcal, P {v.protein}, C {v.carbs}, F {v.fat}{' '}
-            <span className="ai-src">per 100 g, {source}</span>
-          </p>
-        </div>
-        {lastAmount ? (
-          <button
-            type="button"
-            className="ai-sm"
-            data-action="T33"
-            aria-label={`Add ${lastAmount} grams of ${food.name}`}
-            onClick={() => onAdd(lastAmount)}
-          >
-            <Icon name="plus" size={14} /> {fmt(lastAmount)} g
-          </button>
-        ) : (
-          <button
-            type="button"
-            className="ai-sm ai-plus"
-            aria-label={`Add ${food.name}`}
-            aria-expanded={isOpen}
-            onClick={onToggle}
-          >
-            <Icon name="plus" size={14} />
-          </button>
-        )}
-      </div>
-      {isOpen && (
-        <GramsPanel
-          name={food.name}
-          foodState={foodState}
-          kcalPer100={v.kcal}
-          error={error}
-          onAdd={onAdd}
-        />
-      )}
-    </>
-  );
-}
-
-// The grams row under an open food. It unmounts on close, so the field starts empty each time.
-function GramsPanel({
-  name,
-  foodState,
-  kcalPer100,
-  error,
-  onAdd,
-}: {
-  name: string;
-  foodState: FoodState;
-  kcalPer100: number;
-  error?: string;
-  onAdd: (grams: number) => void;
-}) {
-  const [grams, setGrams] = useState('');
-  const n = toNumber(grams);
-  return (
-    <form
-      className="ai-panel"
-      onSubmit={(e) => {
-        e.preventDefault();
-        onAdd(n);
-      }}
-    >
-      <div className="ai-row">
-        <input
-          type="number"
-          inputMode="numeric"
-          min={1}
-          placeholder="450"
-          aria-label={`Grams of ${name}`}
-          autoFocus
-          value={grams}
-          onChange={(e) => setGrams(e.target.value)}
-        />
-        <span className="ai-m">
-          g {foodState}
-          {n > 0 && `, ${fmt((kcalPer100 * n) / 100)} kcal`}
-        </span>
-        <button type="submit" className="ai-sm ai-acc" data-action="T33">
-          Add
-        </button>
-      </div>
-      <p className="ai-m">Weigh it before it goes in the pot.</p>
-      <ErrorMessage message={error} />
-    </form>
-  );
-}
-
-// F33: copy the numbers from a nutrition label. Typing stays local; Save sends T36.
-function LabelForm({
-  error,
-  onSave,
-}: {
-  error?: string;
-  onSave: (label: {
-    name: string;
-    servingGrams: number;
-    kcal: number;
-    protein: number;
-    carbs: number;
-    fat: number;
-    grams: number;
-  }) => void;
-}) {
-  const [f, setF] = useState({
-    name: '',
-    servingGrams: '',
-    kcal: '',
-    protein: '',
-    carbs: '',
-    fat: '',
-    grams: '',
-  });
-  const set = (key: keyof typeof f) => (e: ChangeEvent<HTMLInputElement>) =>
-    setF({ ...f, [key]: e.target.value });
-  const num = (key: keyof typeof f, label: string, mode: 'decimal' | 'numeric' = 'decimal') => (
-    <label>
-      {label}
-      <input type="number" inputMode={mode} min={0} value={f[key]} onChange={set(key)} />
-    </label>
-  );
-
-  return (
-    <form
-      className="ai-lform"
-      onSubmit={(e) => {
-        e.preventDefault();
-        onSave({
-          name: f.name,
-          servingGrams: toNumber(f.servingGrams),
-          kcal: toNumber(f.kcal),
-          protein: toNumber(f.protein),
-          carbs: toNumber(f.carbs),
-          fat: toNumber(f.fat),
-          grams: toNumber(f.grams),
-        });
-      }}
-    >
-      <p className="ai-m">Copy the numbers from the package’s nutrition label.</p>
-      <label>
-        Food name
-        <input value={f.name} onChange={set('name')} placeholder="Greek yogurt, plain" />
-      </label>
-      <div className="ai-grid2">
-        {num('servingGrams', 'Serving size (g)')}
-        {num('kcal', 'Calories')}
-        {num('protein', 'Protein (g)')}
-        {num('carbs', 'Carbs (g)')}
-        {num('fat', 'Fat (g)')}
-        {num('grams', 'Amount used (g)', 'numeric')}
-      </div>
-      <ErrorMessage message={error} />
-      <button type="submit" className="ai-primary ai-wide" data-action="T36">
-        Save and add
-      </button>
-    </form>
   );
 }

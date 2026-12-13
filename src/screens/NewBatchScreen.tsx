@@ -1,5 +1,6 @@
 import { fmt } from '../components/format';
 import { Stepper } from '../components/Stepper';
+import { Icon } from '../components/Icon';
 import { TopBar } from '../components/TopBar';
 import { useToday } from '../hooks/useToday';
 import { allFoods } from '../model/foodRepository';
@@ -89,7 +90,7 @@ export function NewBatchScreen({ state, dispatch }: ScreenProps) {
                     aria-label={`Remove ${item.food}`}
                     onClick={() => dispatch({ type: 'T28', index })}
                   >
-                    ✕
+                    <Icon name="x" size={18} />
                   </button>
                 </li>
               );
@@ -102,7 +103,7 @@ export function NewBatchScreen({ state, dispatch }: ScreenProps) {
           data-action="T27"
           onClick={() => dispatch({ type: 'T27' })}
         >
-          ＋ Add ingredients
+          <Icon name="plus" size={18} strokeWidth={2.2} /> Add ingredients
         </button>
       </div>
 

@@ -50,3 +50,25 @@ export function rescale(goal: Goal, newCalories: number): Goal {
   if (macroCalories(goal) === 0) return { calories: newCalories, ...suggestMacros(newCalories) };
   return { calories: newCalories, ...suggestMacros(newCalories, splitOf(goal)) };
 }
+
+// F14: what each macro in a goal adds up to, for the Macros Explainer. Null until every macro
+// is a number and they add up to some calories, so a half-typed goal never shows NaN%.
+export interface MacroShare {
+  macro: keyof Split;
+  grams: number;
+  kcal: number;
+  share: number; // 0–1 of the goal's macro calories
+}
+
+export function macroBreakdown(goal: Macros): MacroShare[] | null {
+  const macros = ['protein', 'carbs', 'fat'] as const;
+  if (macros.some((m) => !Number.isFinite(goal[m]) || goal[m] < 0)) return null;
+  if (macroCalories(goal) <= 0) return null;
+  const split = splitOf(goal);
+  return macros.map((macro) => ({
+    macro,
+    grams: goal[macro],
+    kcal: goal[macro] * KCAL_PER_GRAM[macro],
+    share: split[macro],
+  }));
+}
