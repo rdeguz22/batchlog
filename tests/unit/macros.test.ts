@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   applyPreset,
   macroCalories,
+  macroBreakdown,
   macroCheck,
   rescale,
   suggestMacros,
@@ -54,5 +55,27 @@ describe('F12 goal validation', () => {
   it('rejects a blank or negative macro', () => {
     expect(validateGoal({ ...ok, protein: NaN })).toMatchObject({ ok: false, field: 'protein' });
     expect(validateGoal({ ...ok, fat: -5 })).toMatchObject({ ok: false, field: 'fat' });
+  });
+});
+
+describe('F14 Macros Explainer breakdown', () => {
+  it('turns 195 g / 293 g / 72 g into calories and a 30 / 45 / 25 split', () => {
+    const rows = macroBreakdown(applyPreset('Maintain'))!;
+    expect(rows.map((r) => r.macro)).toEqual(['protein', 'carbs', 'fat']);
+    expect(rows.map((r) => r.kcal)).toEqual([780, 1172, 648]); // 4, 4 and 9 kcal per gram
+    expect(rows.map((r) => Math.round(r.share * 100))).toEqual([30, 45, 25]);
+  });
+
+  it('shares always add up to the whole goal', () => {
+    const rows = macroBreakdown({ protein: 200, carbs: 150, fat: 67 })!;
+    expect(rows.reduce((sum, r) => sum + r.share, 0)).toBeCloseTo(1);
+  });
+
+  it('a half-typed goal (blank macro) gives no breakdown instead of NaN%', () => {
+    expect(macroBreakdown({ protein: NaN, carbs: 293, fat: 72 })).toBeNull();
+  });
+
+  it('a goal with no macro calories gives no breakdown instead of dividing by 0', () => {
+    expect(macroBreakdown({ protein: 0, carbs: 0, fat: 0 })).toBeNull();
   });
 });

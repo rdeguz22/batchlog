@@ -28,9 +28,16 @@ import { copyHomeDraft, makeHomeDemoBatches, type HomeBatchDraft } from '../mode
 import { portionGrams, type LogTab } from '../model/logMethods';
 import type { PresetName } from '../model/macros';
 import { closeBatch, gramsLeft, logPortion } from '../model/nutrition';
+import { logOther, quickAdd, removeLog } from '../model/otherFood';
 import { emptyData } from '../model/storage';
-import type { AppData, Container, FoodState, LogMethodId, Profile } from '../model/types';
-import { validateContainer, validateGoal, validateLabel, type LabelForm } from '../model/validate';
+import type { AppData, Container, FoodState, LogEntry, LogMethodId, Profile } from '../model/types';
+import {
+  validateContainer,
+  validateGoal,
+  validateLabel,
+  type LabelForm,
+  type QuickAddForm,
+} from '../model/validate';
 import { findTransition, PREVIOUS, type ScreenId } from './transitions';
 
 export interface UiState {
@@ -81,6 +88,10 @@ export type Action =
     }
   | { type: 'T47'; container: Container }
   | { type: 'T48'; today: string }
+  | { type: 'T58'; now: string; food: string; state: FoodState; grams: number }
+  | { type: 'T58'; now: string; label: LabelForm }
+  | { type: 'T59'; now: string; quick: QuickAddForm }
+  | { type: 'T60'; id: string }
   | { type: string; [key: string]: unknown };
 
 // Setup screens are never a place to "go back" to after setup is finished.
@@ -132,6 +143,23 @@ const stay = (state: AppState, field: string, message: string): AppState => ({
   ...state,
   ui: { ...state.ui, errors: { [field]: message }, notice: null },
 });
+
+// S11: add an entry for food eaten outside a batch and confirm it on one line (I4).
+// Ids come from the time, so two entries in the same millisecond get a suffix; otherwise
+// ✕ on one (T60) would remove both.
+function logged(state: AppState, entry: LogEntry, data: Partial<AppData> = {}): AppState {
+  const taken = new Set(state.data.log.map((e) => e.id));
+  let id = entry.id;
+  for (let n = 2; taken.has(id); n++) id = `${entry.id}-${n}`;
+  return {
+    data: { ...state.data, ...data, log: [...state.data.log, { ...entry, id }] },
+    ui: {
+      ...state.ui,
+      errors: {},
+      notice: `Logged ${entry.foodName}, ${Math.round(entry.calories).toLocaleString('en-US')} kcal.`,
+    },
+  };
+}
 
 const withDraft = (state: AppState, draft: BatchDraft): AppState => ({
   ...state,
@@ -439,8 +467,50 @@ export function appReducer(state: AppState, action: Action): AppState {
       };
     }
 
-    // TODO: a case for each remaining data-changing transition (T58, T60 ...),
-    // following validate -> call the model -> return next state.
+    // ---------- S11 Log Other Food ----------
+    case 'T57':
+      // Switching tabs drops the last tab's error and confirmation.
+      return { ...state, ui: { ...state.ui, errors: {}, notice: null } };
+
+    case 'T58': {
+      // F54: a weighed food from the list, or (F33 on this screen) one copied from a label,
+      // which is also saved so it can be searched next time.
+      const a = action as Extract<Action, { type: 'T58' }>;
+      const foods = allFoods(state.data.customFoods);
+      if ('label' in a) {
+        const check = validateLabel(a.label, foods);
+        if (!check.ok) return stay(state, check.field, check.message);
+        const food = createLabelFood({ ...a.label, name: a.label.name.trim() });
+        const result = logOther(food, 'cooked', a.label.grams, new Date(a.now));
+        if (!result.ok) return stay(state, 'label', result.message);
+        return logged(state, result.entry, {
+          customFoods: [...state.data.customFoods, food],
+        });
+      }
+      const food = foods.find((f) => f.name === a.food);
+      if (!food) return state;
+      const result = logOther(food, a.state, a.grams, new Date(a.now));
+      if (!result.ok) return stay(state, result.field, result.message);
+      return logged(state, result.entry);
+    }
+
+    case 'T59': {
+      // F55: Quick add. An invalid one stays on the screen with the reason (the [error] loop).
+      const a = action as Extract<Action, { type: 'T59' }>;
+      const result = quickAdd(a.quick, new Date(a.now));
+      if (!result.ok) return stay(state, result.field, result.message);
+      return logged(state, result.entry);
+    }
+
+    case 'T60':
+      // F56: ✕ on a logged food takes it back out of today's totals.
+      return {
+        data: { ...state.data, log: removeLog(state.data.log, action.id as string) },
+        ui: { ...state.ui, errors: {}, notice: null },
+      };
+
+    // TODO: a case for each remaining data-changing transition, following
+    // validate -> call the model -> return next state.
 
     default:
       return { ...state, ui: navigate(state.ui, t.id, t.to) };

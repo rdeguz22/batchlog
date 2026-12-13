@@ -1,3 +1,5 @@
+import { Icon } from './Icon';
+
 // F16, F23: a picker for small whole numbers (days, meals per day) instead of typing them.
 export function Stepper({
   label,
@@ -28,7 +30,7 @@ export function Stepper({
           disabled={value <= min}
           onClick={() => onChange(value - 1)}
         >
-          −
+          <Icon name="minus" size={18} strokeWidth={2.2} />
         </button>
         <output aria-live="polite" aria-label={label}>
           {value}
@@ -40,7 +42,7 @@ export function Stepper({
           disabled={value >= max}
           onClick={() => onChange(value + 1)}
         >
-          +
+          <Icon name="plus" size={18} strokeWidth={2.2} />
         </button>
       </div>
     </div>

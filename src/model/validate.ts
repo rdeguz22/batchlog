@@ -112,4 +112,31 @@ export function validateLabel(label: LabelForm, foods: Food[]): ValidationResult
   return OK;
 }
 
-// TODO F55 quickAdd
+// F54: a food logged on its own needs a weight, like an ingredient does.
+export function validateAmount(grams: number): ValidationResult {
+  if (!Number.isFinite(grams) || Math.round(grams) <= 0) {
+    return fail('grams', 'Enter how many grams you ate (more than 0).');
+  }
+  return OK;
+}
+
+export interface QuickAddForm {
+  name: string;
+  calories: number;
+  protein: number; // macros are optional: a blank one is NaN and counts as 0
+  carbs: number;
+  fat: number;
+}
+
+// F55: a name and calories above 0; any macro that is filled in must be 0 or more.
+export function validateQuickAdd(q: QuickAddForm): ValidationResult {
+  if (!q.name.trim()) return fail('quickAdd', 'Give it a name, like “Granola bar”.');
+  if (!Number.isFinite(q.calories) || q.calories <= 0) {
+    return fail('quickAdd', 'Enter its calories (more than 0).');
+  }
+  for (const key of ['protein', 'carbs', 'fat'] as const) {
+    if (q[key] < 0)
+      return fail('quickAdd', `Enter ${key} in grams (0 or more), or leave it blank.`);
+  }
+  return OK;
+}

@@ -132,6 +132,29 @@ test.describe('creating a batch', () => {
   });
 });
 
+test.describe('F18: reusing a batch', () => {
+  test('an example recipe opens New Batch already filled in', async ({ page }) => {
+    await page.getByRole('button', { name: /Chicken & rice bowls/ }).click();
+    await expect(page.getByRole('heading', { name: 'New Batch' })).toBeVisible();
+    await expect(page.getByLabel('Batch name')).toHaveValue('Chicken & rice bowls');
+    for (const food of ['Chicken breast', 'White rice', 'Broccoli', 'Olive oil']) {
+      await expect(page.getByRole('button', { name: `Remove ${food}` })).toBeVisible();
+    }
+  });
+
+  test('a saved batch shows under Recent batches and reuses its name and ingredients', async ({
+    page,
+  }) => {
+    await saveBatch(page);
+    await page.locator('footer [data-action="T49"]').click();
+    await expect(page.getByRole('heading', { name: 'Recent batches' })).toBeVisible();
+    await page.locator('[data-action="T20"]', { hasText: 'Chicken penne' }).click();
+    await expect(page.getByLabel('Batch name')).toHaveValue('Chicken penne');
+    await expect(page.getByRole('button', { name: 'Remove Penne' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Remove Chicken breast' })).toBeVisible();
+  });
+});
+
 test.describe('logging and closing', () => {
   test('F43 / F47: logging shows a preview and a card with Undo', async ({ page }) => {
     await saveBatch(page);

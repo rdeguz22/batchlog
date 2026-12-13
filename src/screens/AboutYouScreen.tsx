@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Header } from '../components/Header';
+import { Icon } from '../components/Icon';
 import type { Profile } from '../model/types';
 import type { ScreenProps } from './types';
 
@@ -27,44 +28,70 @@ export function AboutYouScreen({ state, dispatch }: ScreenProps) {
   }
 
   return (
-    <main>
-      <p className="step">Step 1 of 2 · Optional</p>
-      <Header title="About You" />
-      <p>No account needed. Everything you enter stays on this device.</p>
+    <main className="setup">
+      <div className="setup-top">
+        <p className="brand">
+          <span className="brand-mark">
+            <Icon name="pot" size={20} strokeWidth={2.1} />
+          </span>
+          BatchLog
+        </p>
+        <div className="progress-steps" aria-hidden="true">
+          <span className="done" />
+          <span />
+        </div>
+      </div>
+      <div className="setup-head">
+        <p className="step">Step 1 of 2 · Optional</p>
+        <Header title="About You" />
+        <p className="muted">
+          No account needed. Everything you enter stays on this device and is only used to suggest a
+          goal.
+        </p>
+      </div>
 
       <form onSubmit={saveAndNext}>
-        <label htmlFor="height">Height (in)</label>
-        <input
-          id="height"
-          type="number"
-          inputMode="numeric"
-          min={36}
-          max={96}
-          value={height}
-          onChange={(e) => setHeight(e.target.value)}
-        />
-
-        <label htmlFor="weight">Weight (lb)</label>
-        <input
-          id="weight"
-          type="number"
-          inputMode="numeric"
-          min={50}
-          max={600}
-          value={weight}
-          onChange={(e) => setWeight(e.target.value)}
-        />
-
-        <label htmlFor="age">Age</label>
-        <input
-          id="age"
-          type="number"
-          inputMode="numeric"
-          min={13}
-          max={110}
-          value={age}
-          onChange={(e) => setAge(e.target.value)}
-        />
+        <div className="field-row">
+          <div className="field">
+            <label htmlFor="height">Height (in)</label>
+            <input
+              id="height"
+              type="number"
+              inputMode="numeric"
+              min={36}
+              max={96}
+              placeholder="70"
+              value={height}
+              onChange={(e) => setHeight(e.target.value)}
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="weight">Weight (lb)</label>
+            <input
+              id="weight"
+              type="number"
+              inputMode="numeric"
+              min={50}
+              max={600}
+              placeholder="170"
+              value={weight}
+              onChange={(e) => setWeight(e.target.value)}
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="age">Age</label>
+            <input
+              id="age"
+              type="number"
+              inputMode="numeric"
+              min={13}
+              max={110}
+              placeholder="21"
+              value={age}
+              onChange={(e) => setAge(e.target.value)}
+            />
+          </div>
+        </div>
 
         <fieldset>
           <legend>Sex</legend>
@@ -80,12 +107,14 @@ export function AboutYouScreen({ state, dispatch }: ScreenProps) {
           ))}
         </fieldset>
 
-        <button type="button" data-action="T7" onClick={() => dispatch({ type: 'T7' })}>
-          Skip
-        </button>
-        <button type="submit" data-action="T6">
-          Save &amp; next
-        </button>
+        <div className="actions">
+          <button type="button" data-action="T7" onClick={() => dispatch({ type: 'T7' })}>
+            Skip
+          </button>
+          <button type="submit" data-action="T6">
+            Save &amp; next
+          </button>
+        </div>
       </form>
     </main>
   );

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ErrorMessage } from '../components/ErrorMessage';
 import { fmt, fromNumber, oneDecimal, shortDate, toNumber } from '../components/format';
+import { Icon } from '../components/Icon';
 import { TopBar } from '../components/TopBar';
 import { useToday } from '../hooks/useToday';
 import {
@@ -52,12 +53,12 @@ export function WeighScheduleScreen({ state, dispatch }: ScreenProps) {
         left={
           <button
             type="button"
-            className="flow-back"
+            className="flow-back icon-button"
             data-action="T42"
             aria-label="Back to New batch"
             onClick={() => dispatch({ type: 'T42' })}
           >
-            ← Back
+            <Icon name="back" />
           </button>
         }
       />

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ErrorMessage } from '../components/ErrorMessage';
 import { fmt, longDate, oneDecimal, toNumber } from '../components/format';
 import { Gauge } from '../components/Gauge';
+import { Icon } from '../components/Icon';
 import { TopBar } from '../components/TopBar';
 import { useToday } from '../hooks/useToday';
 import { capacity, LOG_METHODS, type LogTab } from '../model/logMethods';
@@ -54,12 +55,12 @@ export function BatchScreen({ state, dispatch }: ScreenProps) {
         left={
           <button
             type="button"
-            className="flow-back"
+            className="flow-back icon-button"
             data-action="T49"
             aria-label="Back"
             onClick={() => dispatch({ type: 'T49' })}
           >
-            ←
+            <Icon name="back" />
           </button>
         }
       />
@@ -67,7 +68,10 @@ export function BatchScreen({ state, dispatch }: ScreenProps) {
       {last ? (
         <section className="flow-card flow-highlight" role="status" aria-label="Portion logged">
           <div className="flow-row">
-            <strong className="flow-grow">✓ Portion logged</strong>
+            <span className="flow-check">
+              <Icon name="check" size={16} strokeWidth={2.6} />
+            </span>
+            <strong className="flow-grow">Portion logged</strong>
             <span className="flow-pill">
               {fmt(last.grams)} g, {fmt(last.calories)} kcal
             </span>
@@ -84,7 +88,7 @@ export function BatchScreen({ state, dispatch }: ScreenProps) {
               data-action="T46"
               onClick={() => dispatch({ type: 'T46' })}
             >
-              ↶ Undo
+              <Icon name="undo" size={16} /> Undo
             </button>
           </div>
         </section>

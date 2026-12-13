@@ -165,3 +165,7 @@ playwright-report/
 *.orig
 *.rej
 *.orig
+
+# Claude Code: the ui-ux-pro-max design skill and local settings stay on this machine
+.claude/skills/
+.claude/settings.local.json

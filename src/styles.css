@@ -1,18 +1,137 @@
+/* BatchLog design system. Screen stylesheets (HomeScreen.css, batchFlow.css,
+   AddIngredientsScreen.css) read these tokens, so a colour changed here changes everywhere.
+   Look: warm paper and ink with a fresh lime accent. The calorie card is a dark "block" in
+   both themes. Orange is kept for one meaning only: a batch that's almost gone (I8).
+   Light and dark follow the phone's setting. */
 :root {
-  --bg: #fbfaf7;
-  --ink: #1d1d1b;
-  --muted: #6b6b66;
-  --accent: #2f855a;
-  --warn: #c05621;
-  --error: #c53030;
-  --radius: 12px;
+  color-scheme: light;
+  --page: #e6e5de; /* behind the app on wide screens */
+  --bg: #f5f4ef;
+  --card: #ffffff;
+  --raised: #ffffff; /* menus and sheets */
+  --sunk: #eceae3; /* tracks, segmented controls, pressed rows */
+  --ink: #151714;
+  --text2: #44483f;
+  --muted: #5d6157;
+  --faint: #9a9d92; /* placeholders and disabled text only */
+  --line: rgba(21, 23, 20, 0.07);
+  --border: rgba(21, 23, 20, 0.08);
+  --border-strong: rgba(21, 23, 20, 0.15);
+
+  /* Lime: the brand colour. --accent is dark enough to read as a bar on a white card. */
+  --brand: #c6f24e;
+  --brand-ink: #151714;
+  --accent: #5f9c0d;
+  --accent-strong: #4b7f08;
+  --accent-text: #3d6a06;
+  --accent-bg: #edf7d3;
+  --accent-glow: rgba(150, 200, 40, 0.35);
+
+  /* The main button and selected chips: ink in light, lime in dark. */
+  --primary: #151714;
+  --primary-hover: #2b2e28;
+  --primary-ink: #ffffff;
+  --select-bg: #151714;
+  --select-ink: #ffffff;
+
+  --warn: #c2410c; /* text */
+  --warn-fill: #f97316; /* bars and tags */
+  --warn-ink: #2b1100; /* dark text: white on orange is too faint */
+  --warn-bg: #ffedd5;
+  --ok: #3d6a06;
+  --error: #d92d20;
+  --danger: #d92d20;
+  --danger-ink: #ffffff;
+  --protein: #e5486b;
+  --carbs: #dc9a12;
+  --fat: #3b82f6;
+
+  /* The dark calorie card. */
+  --hero-bg: #151714;
+  --hero-ink: #f6f7f1;
+  --hero-muted: #a6a99e;
+  --hero-line: rgba(255, 255, 255, 0.08);
+  --hero-chip: rgba(255, 255, 255, 0.08);
+  --hero-track: rgba(255, 255, 255, 0.09);
+  --hero-accent: #c6f24e;
+
+  --shadow: 0 1px 2px rgba(21, 23, 20, 0.04), 0 6px 20px -12px rgba(21, 23, 20, 0.16);
+  --shadow-pop: 0 24px 48px -16px rgba(21, 23, 20, 0.28), 0 2px 6px rgba(21, 23, 20, 0.06);
+  --glow: radial-gradient(110% 50% at 50% -12%, rgba(198, 242, 78, 0.28), transparent 60%);
+  --radius: 14px;
+  --radius-card: 22px;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  --font-display:
+    'Bricolage Grotesque Variable', 'Figtree Variable', system-ui, -apple-system, sans-serif;
   font-family:
+    'Figtree Variable',
     system-ui,
     -apple-system,
     'Segoe UI',
     sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
   color: var(--ink);
-  background: var(--bg);
+  background: var(--page);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Dark theme: same names, so no screen stylesheet needs to know which one is on. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #050605;
+    --bg: #0c0d0b;
+    --card: #161814;
+    --raised: #1d201a;
+    --sunk: #23261f;
+    --ink: #f2f4ec;
+    --text2: #c3c7b9;
+    --muted: #999d8f;
+    --faint: #6c7064;
+    --line: rgba(242, 244, 236, 0.06);
+    --border: rgba(242, 244, 236, 0.08);
+    --border-strong: rgba(242, 244, 236, 0.15);
+
+    --brand: #c6f24e;
+    --brand-ink: #121410;
+    --accent: #c6f24e;
+    --accent-strong: #a6d42a;
+    --accent-text: #d3f57c;
+    --accent-bg: rgba(198, 242, 78, 0.12);
+    --accent-glow: rgba(198, 242, 78, 0.3);
+
+    --primary: #c6f24e;
+    --primary-hover: #d3f86c;
+    --primary-ink: #121410;
+    --select-bg: #c6f24e;
+    --select-ink: #121410;
+
+    --warn: #fb923c;
+    --warn-fill: #fb923c;
+    --warn-ink: #1f0f02;
+    --warn-bg: rgba(251, 146, 60, 0.14);
+    --ok: #b5e550;
+    --error: #f97066;
+    --danger: #f97066;
+    --danger-ink: #2a0606;
+    --protein: #fb7193;
+    --carbs: #fbbf24;
+    --fat: #60a5fa;
+
+    --hero-bg: #1a1d17;
+    --hero-ink: #f2f4ec;
+    --hero-muted: #9da192;
+    --hero-line: rgba(255, 255, 255, 0.07);
+    --hero-chip: rgba(255, 255, 255, 0.07);
+    --hero-track: rgba(255, 255, 255, 0.08);
+
+    --shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 10px 30px -14px rgba(0, 0, 0, 0.7);
+    --shadow-pop: 0 24px 48px -12px rgba(0, 0, 0, 0.75);
+    --glow: radial-gradient(110% 45% at 50% -12%, rgba(198, 242, 78, 0.09), transparent 60%);
+  }
 }
 
 * {
@@ -21,20 +140,56 @@
 
 body {
   margin: 0;
+  background: var(--page);
+}
+
+::selection {
+  background: var(--accent-glow);
+}
+
+.icon {
+  flex: none;
+  display: block;
 }
 
 /* I1: phone-first, no horizontal scrolling. Layout uses flexbox containers. */
 main {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
   max-width: 480px;
+  min-height: 100vh;
+  min-height: 100dvh;
   margin: 0 auto;
-  padding: 24px 16px 96px;
+  padding: 20px 20px 32px;
+  background: var(--glow), var(--bg);
+  overscroll-behavior-y: contain;
+  animation: screen-in 0.32s var(--ease) both;
+}
+
+@keyframes screen-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* Wide screens: the app sits as a phone-width column with a soft edge. */
+@media (min-width: 520px) {
+  main {
+    box-shadow:
+      0 0 0 1px var(--border),
+      0 30px 80px -20px rgba(0, 0, 0, 0.25);
+  }
 }
 
 h1 {
-  font-size: 1.6rem;
+  font-family: var(--font-display);
+  font-size: 32px;
+  font-weight: 700;
+  font-variation-settings: 'opsz' 96;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
   margin: 0;
 }
 
@@ -42,85 +197,536 @@ h1:focus {
   outline: none;
 }
 
-.muted {
-  color: var(--muted);
+p {
   margin: 0;
+}
+
+.muted {
+  color: var(--text2);
+  font-size: 15px;
+  line-height: 1.5;
+  margin: 0;
+}
+
+/* The brand mark at the top of the setup screens. */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: var(--brand);
+  color: var(--brand-ink);
+}
+
+/* Setup progress: two segments, the current step filled (I10). */
+.setup-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+}
+
+.progress-steps {
+  display: flex;
+  gap: 6px;
+  width: 72px;
+}
+
+.progress-steps span {
+  flex: 1;
+  height: 5px;
+  border-radius: 99px;
+  background: var(--border-strong);
+}
+
+.progress-steps span.done {
+  background: var(--ink);
+}
+
+/* "Step 1 of 2" above a setup heading (I10). */
+.step {
+  align-self: flex-start;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  margin-top: 12px;
+}
+
+.setup-head {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+label,
+legend {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text2);
+  margin-bottom: 6px;
+}
+
+input,
+select {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 16px;
+  font-family: inherit;
+  font-size: 16px; /* 16px stops iOS zooming in on focus */
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    background-color 0.18s ease;
+}
+
+input:hover:not(:focus) {
+  border-color: color-mix(in srgb, var(--ink) 28%, transparent);
+}
+
+input:focus,
+select:focus {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 4px var(--accent-glow);
+  outline: none;
+}
+
+/* Steppers already exist where they help; the browser's tiny spinners only add noise. */
+input[type='number'] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+input::-webkit-outer-spin-button,
+input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input::placeholder {
+  color: var(--faint);
+  font-weight: 400;
+}
+
+input[aria-invalid='true'] {
+  border-color: var(--error);
+}
+
+/* A group of choice chips (presets, sex). */
+fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+fieldset > legend {
+  width: 100%;
+  padding: 0;
 }
 
 /* I2: every tap target is at least 44 x 44 px and has a visible outline. */
 button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   min-height: 44px;
   min-width: 44px;
   padding: 0 16px;
-  border: 2px solid var(--accent);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius);
-  background: #fff;
-  color: var(--accent);
-  font: inherit;
+  background: var(--card);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 15px;
   font-weight: 600;
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease,
+    box-shadow 0.18s ease,
+    transform 0.12s var(--ease);
+}
+
+button:where(:active:not(:disabled)) {
+  transform: scale(0.97);
+}
+
+/* button:where(...) keeps each state rule at plain-element specificity: it beats the base
+   button rule above, but any screen's class-based style still wins. */
+button:where(:hover:not(:disabled)) {
+  background: var(--sunk);
 }
 
 button.wide {
   width: 100%;
 }
 
+/* The main action on a form, and anything marked primary. */
+button:where([type='submit'], .primary) {
+  min-height: 56px;
+  background: var(--primary);
+  border-color: transparent;
+  border-radius: 18px;
+  color: var(--primary-ink);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+}
+
+button:where([type='submit'], .primary):where(:hover:not(:disabled)) {
+  background: var(--primary-hover);
+}
+
+/* Toggle chips: presets on Daily Goal, sex on About You. */
+:where(fieldset) button,
+button:where([aria-pressed]) {
+  border-radius: 999px;
+  font-weight: 550;
+}
+
+button:where([aria-pressed='true']) {
+  background: var(--select-bg);
+  border-color: var(--select-bg);
+  color: var(--select-ink);
+}
+
+button:where([aria-pressed='true']):where(:hover:not(:disabled)) {
+  background: var(--select-bg);
+}
+
 /* I9: visible keyboard focus. */
-button:focus-visible,
-input:focus-visible {
-  outline: 3px solid var(--ink);
-  outline-offset: 2px;
+button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
 }
 
 /* I3: unusable buttons are grey. */
-button:disabled {
-  border-color: #bbb;
-  color: #999;
+button:where(:disabled) {
+  background: var(--sunk);
+  box-shadow: none;
+  border-color: transparent;
+  color: var(--faint);
   cursor: not-allowed;
 }
 
 /* I6 */
 .error {
   color: var(--error);
-  font-size: 0.9rem;
+  font-size: 13px;
+  font-weight: 500;
   margin: 0;
 }
 
+/* The banner App shows when localStorage is unavailable. */
+#root > .error {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 10px 20px;
+  background: color-mix(in srgb, var(--error) 12%, var(--bg));
+  text-align: center;
+}
+
+/* Setup screens: a field, a row of fields, and the button row at the bottom. */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.field label {
+  margin-bottom: 0;
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow);
+}
+
+/* A hint line with an icon, used under setup forms. */
+.hint {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--sunk);
+  color: var(--text2);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.hint .icon {
+  margin-top: 1px;
+  color: var(--accent-text);
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.actions > button {
+  flex: 1;
+  min-height: 56px;
+  border-radius: 18px;
+}
+
+.actions > button[type='submit'] {
+  flex: 2;
+}
+
+.text-button {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.text-button:where(:hover:not(:disabled)) {
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* A round icon button: Back, the ⋯ menu. */
+.icon-button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 999px;
+  border-color: var(--border);
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+
+/* F21: a floating tab bar, with New batch raised in the middle. */
 .bottom-nav {
   position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  z-index: 20;
+  left: 50%;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  width: min(calc(100% - 32px), 420px);
   display: flex;
-  gap: 8px;
-  padding: 8px 16px;
-  background: var(--bg);
-  border-top: 1px solid #ddd;
+  align-items: center;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 28px;
+  background: color-mix(in srgb, var(--raised) 78%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  backdrop-filter: blur(20px) saturate(1.6);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-pop);
 }
 
 .bottom-nav button {
-  flex: 1;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 56px;
+  flex-direction: column;
+  gap: 3px;
+  padding: 4px 2px;
+  border: 0;
+  border-radius: 22px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.bottom-nav button:where(:hover:not(:disabled)) {
+  background: transparent;
+  color: var(--ink);
 }
 
 .bottom-nav button.active {
-  background: var(--accent);
-  color: #fff;
+  background: var(--sunk);
+  color: var(--ink);
 }
 
+/* The middle tab: a lime disc, the one thing on Home you can't miss. */
+.bottom-nav .nav-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+}
+
+.bottom-nav button.nav-create .nav-icon {
+  width: 40px;
+  height: 40px;
+  margin-top: -4px;
+  border-radius: 999px;
+  background: var(--brand);
+  color: var(--brand-ink);
+  box-shadow: 0 6px 16px -6px var(--accent-glow);
+}
+
+.bottom-nav button.nav-create:where(:hover:not(:disabled)) .nav-icon {
+  filter: brightness(1.05);
+}
+
+/* Remaining-food gauge. */
 .gauge {
   position: relative;
-  height: 12px;
-  border-radius: 6px;
-  background: #e5e5e0;
+  height: 8px;
+  border-radius: 99px;
+  background: var(--sunk);
 }
 
 .gauge-fill {
   height: 100%;
-  border-radius: 6px;
+  border-radius: 99px;
   background: var(--accent);
+  transition: width 0.5s var(--ease);
 }
 
 /* I8 */
 .gauge.low .gauge-fill {
-  background: var(--warn);
+  background: var(--warn-fill);
+}
+
+/* Setup screens (S2, S3). */
+.setup {
+  gap: 18px;
+}
+
+.setup .hint p + p {
+  margin-top: 6px;
+}
+
+.setup .hint .text-button {
+  margin: 0 0 -10px;
+  padding: 0;
+}
+
+/* Presets: three tiles with the calories big. */
+fieldset.presets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+fieldset.presets button {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 84px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  text-align: left;
+}
+
+fieldset.presets strong {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+fieldset.presets span {
+  font-family: var(--font-display);
+  font-size: 16px;
+  white-space: nowrap;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
+
+/* A coloured dot beside each macro label, matching Home. */
+.field:is(.macro-protein, .macro-carbs, .macro-fat) label::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 99px;
+  background: var(--dot);
+}
+
+.macro-protein {
+  --dot: var(--protein);
+}
+.macro-carbs {
+  --dot: var(--carbs);
+}
+.macro-fat {
+  --dot: var(--fat);
+}
+
+/* Placeholder screens that aren't built yet. */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin-top: 24px;
+  padding: 32px 24px;
+  text-align: center;
+  background: var(--card);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-card);
+}
+
+.empty-state .brand-mark {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

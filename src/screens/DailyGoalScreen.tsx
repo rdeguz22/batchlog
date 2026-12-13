@@ -1,5 +1,6 @@
 import { ErrorMessage } from '../components/ErrorMessage';
 import { Header } from '../components/Header';
+import { Icon } from '../components/Icon';
 import { draftFrom, draftMessage } from '../model/goalDraft';
 import { PRESETS, type PresetName } from '../model/macros';
 import type { ScreenProps } from './types';
@@ -23,19 +24,31 @@ export function DailyGoalScreen({ state, dispatch }: ScreenProps) {
   }
 
   return (
-    <main>
-      {inSetup && <p className="step">Step 2 of 2</p>}
-      <button
-        type="button"
-        data-action={inSetup ? 'T14' : 'T14b'}
-        onClick={() => dispatch({ type: inSetup ? 'T14' : 'T14b' })}
-      >
-        Back
-      </button>
-      <Header title="Daily Goal" />
+    <main className="setup">
+      <div className="setup-top">
+        <button
+          type="button"
+          className="icon-button"
+          aria-label="Back"
+          data-action={inSetup ? 'T14' : 'T14b'}
+          onClick={() => dispatch({ type: inSetup ? 'T14' : 'T14b' })}
+        >
+          <Icon name="back" />
+        </button>
+        {inSetup && (
+          <div className="progress-steps" aria-hidden="true">
+            <span className="done" />
+            <span className="done" />
+          </div>
+        )}
+      </div>
+      <div className="setup-head">
+        {inSetup && <p className="step">Step 2 of 2</p>}
+        <Header title="Daily Goal" />
+      </div>
 
       <form onSubmit={save}>
-        <fieldset>
+        <fieldset className="presets">
           <legend>Start from a preset</legend>
           {(Object.keys(PRESETS) as PresetName[]).map((name) => (
             <button
@@ -43,48 +56,60 @@ export function DailyGoalScreen({ state, dispatch }: ScreenProps) {
               type="button"
               data-action="T9"
               aria-pressed={draft.preset === name}
+              aria-label={`${name}, ${PRESETS[name].toLocaleString('en-US')} kcal`}
               onClick={() => dispatch({ type: 'T9', preset: name })}
             >
-              {name}, {PRESETS[name].toLocaleString('en-US')} kcal
+              <strong>{name}</strong>
+              <span>{PRESETS[name].toLocaleString('en-US')} kcal</span>
             </button>
           ))}
         </fieldset>
 
-        <label htmlFor="calories">Calories (kcal)</label>
-        <input
-          id="calories"
-          type="number"
-          inputMode="numeric"
-          value={draft.calories}
-          onChange={(e) => dispatch({ type: 'T10', value: e.target.value })}
-        />
-        <ErrorMessage message={errors.calories} />
+        <div className="field">
+          <label htmlFor="calories">Calories (kcal)</label>
+          <input
+            id="calories"
+            type="number"
+            inputMode="numeric"
+            placeholder="2600"
+            value={draft.calories}
+            onChange={(e) => dispatch({ type: 'T10', value: e.target.value })}
+          />
+          <ErrorMessage message={errors.calories} />
+        </div>
 
-        {MACROS.map(({ field, label }) => (
-          <div key={field}>
-            <label htmlFor={field}>{label}</label>
-            <input
-              id={field}
-              type="number"
-              inputMode="numeric"
-              min={0}
-              value={draft[field]}
-              onChange={(e) => dispatch({ type: 'T11', field, value: e.target.value })}
-            />
-            <ErrorMessage message={errors[field]} />
+        <div className="field-row">
+          {MACROS.map(({ field, label }) => (
+            <div key={field} className={`field macro-${field}`}>
+              <label htmlFor={field}>{label}</label>
+              <input
+                id={field}
+                type="number"
+                inputMode="numeric"
+                min={0}
+                value={draft[field]}
+                onChange={(e) => dispatch({ type: 'T11', field, value: e.target.value })}
+              />
+              <ErrorMessage message={errors[field]} />
+            </div>
+          ))}
+        </div>
+
+        <div className="hint">
+          <Icon name="info" size={18} />
+          <div>
+            <p aria-live="polite">{draftMessage(draft)}</p>
+            <p>Suggested split: 30% protein, 45% carbs, 25% fat. Your edits are kept.</p>
+            <button
+              type="button"
+              className="text-button"
+              data-action="T15"
+              onClick={() => dispatch({ type: 'T15' })}
+            >
+              What are macros?
+            </button>
           </div>
-        ))}
-
-        <p className="muted" aria-live="polite">
-          {draftMessage(draft)}
-        </p>
-        <p className="muted">
-          Suggested split: 30% protein, 45% carbs, 25% fat. Your edits are kept.
-        </p>
-
-        <button type="button" data-action="T15" onClick={() => dispatch({ type: 'T15' })}>
-          What are macros?
-        </button>
+        </div>
         <button type="submit" data-action="T13">
           {inSetup ? 'Finish setup' : 'Save goal'}
         </button>

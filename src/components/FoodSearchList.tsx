@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { FOODS, searchFoods } from '../model/foodRepository';
 import type { Food } from '../model/types';
+import { Icon } from './Icon';
 
 // Shared by Add Ingredients (S6) and Log Other Food (S11) through the mode prop.
 // The list handles searching, sections, and the "No match" message (F29); each screen
@@ -35,19 +36,7 @@ export function FoodSearchList({
   return (
     <div className={`food-search ${mode}`}>
       <div className="food-search-box">
-        <svg
-          className="food-search-icon"
-          width={16}
-          height={16}
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={1.8}
-          strokeLinecap="round"
-          aria-hidden="true"
-        >
-          <path d="M16 10a6 6 0 1 1-12 0a6 6 0 0 1 12 0M14.5 14.5L20 20" />
-        </svg>
+        <Icon name="search" size={18} className="food-search-icon" />
         <input
           type="search"
           data-action={mode === 'ingredients' ? 'T32' : 'T57'}

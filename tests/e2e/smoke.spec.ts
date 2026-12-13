@@ -56,3 +56,56 @@ test('T18: Start a new batch opens New Batch', async ({ page }) => {
   await page.locator('[data-action="T18"]').first().click();
   await expect(page.getByRole('heading', { name: 'New Batch' })).toBeVisible();
 });
+
+test.describe('F14: Macros Explainer', () => {
+  test('from Home it explains each macro with your goal, and Got it returns Home', async ({
+    page,
+  }) => {
+    await returning(page);
+    await page.goto('./');
+    await page.locator('[data-action="T17"]').click();
+    await page.getByRole('button', { name: 'What are macros?' }).click();
+    await expect(page.getByRole('heading', { name: 'What are macros?' })).toBeVisible();
+    for (const macro of ['Protein', 'Carbs', 'Fat']) {
+      await expect(page.getByRole('heading', { name: macro })).toBeVisible();
+    }
+    await expect(page.getByText('9 kcal per gram')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Your daily goal' })).toBeVisible();
+    await expect(page.getByText('195 g × 4 = 780 kcal · 30%')).toBeVisible();
+    await page.getByRole('button', { name: 'Got it' }).click();
+    await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
+  });
+
+  test('during setup it explains the goal being typed, and Got it keeps what was typed', async ({
+    page,
+  }) => {
+    await page.goto('./');
+    await page.getByRole('button', { name: 'Skip' }).click();
+    await page.getByLabel('Calories (kcal)').fill('2800');
+    await page.getByRole('button', { name: 'What are macros?' }).click();
+    await expect(page.getByRole('heading', { name: 'The goal you’re setting' })).toBeVisible();
+    await expect(page.getByText('210 g × 4 = 840 kcal · 30%')).toBeVisible();
+    await page.getByRole('button', { name: 'Got it' }).click();
+    await expect(page.getByRole('heading', { name: 'Daily Goal' })).toBeVisible();
+    await expect(page.getByLabel('Calories (kcal)')).toHaveValue('2800');
+  });
+
+  test('with no calories entered yet it shows the suggested split instead of NaN', async ({
+    page,
+  }) => {
+    await page.goto('./');
+    await page.getByRole('button', { name: 'Skip' }).click();
+    await page.getByRole('button', { name: 'What are macros?' }).click();
+    await expect(page.getByRole('heading', { name: 'The suggested split' })).toBeVisible();
+    await expect(page.getByText(/30% protein, 45% carbs and 25% fat/)).toBeVisible();
+    await expect(page.getByText('NaN')).toHaveCount(0);
+  });
+
+  test('the Back arrow also returns to the screen that opened it', async ({ page }) => {
+    await page.goto('./');
+    await page.getByRole('button', { name: 'Skip' }).click();
+    await page.getByRole('button', { name: 'What are macros?' }).click();
+    await page.getByRole('button', { name: 'Back' }).click();
+    await expect(page.getByRole('heading', { name: 'Daily Goal' })).toBeVisible();
+  });
+});
