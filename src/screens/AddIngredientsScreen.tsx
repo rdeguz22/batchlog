@@ -1,9 +1,12 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { FoodSearchList } from '../components/FoodSearchList';
 import { fmt } from '../components/format';
 import { Header } from '../components/Header';
 import { FoodRow, LabelForm } from '../components/FoodPicker';
 import { Icon, type IconName } from '../components/Icon';
+import { UndoNotice } from '../components/UndoNotice';
+import { useRestoreFocus } from '../hooks/useRestoreFocus';
+import { useUndoShortcut } from '../hooks/useUndoShortcut';
 import { allFoods, defaultState } from '../model/foodRepository';
 import { batchTotals } from '../model/nutrition';
 import type { Food, FoodState } from '../model/types';
@@ -30,7 +33,13 @@ export function AddIngredientsScreen({ state, dispatch }: ScreenProps) {
   const draft = state.ui.batchDraft;
   const items = draft?.ingredients ?? [];
   const totals = batchTotals(items, foods);
-  const { errors } = state.ui;
+  const { errors, removed, undone } = state.ui;
+  const undo = useCallback(() => dispatch({ type: 'T67' }), [dispatch]);
+  const redo = useCallback(() => dispatch({ type: 'T71' }), [dispatch]);
+  useUndoShortcut(
+    removed?.kind === 'ingredient' ? undo : null,
+    undone?.kind === 'ingredient' ? redo : null,
+  );
 
   // F33: once a label food is saved it is in the batch, so go back to Search.
   const [savedFoods, setSavedFoods] = useState(customFoods.length);
@@ -38,12 +47,16 @@ export function AddIngredientsScreen({ state, dispatch }: ScreenProps) {
     setSavedFoods(customFoods.length);
     setTab('search');
   }
-  // Close the grams row once its food has been added.
+  // Close the grams row once its food has been added, keeping focus on that food.
+  const restoreFocus = useRestoreFocus();
   const [addedGrams, setAddedGrams] = useState(0);
   const inBatch = items.reduce((sum, i) => sum + i.grams, 0);
   if (inBatch !== addedGrams) {
     setAddedGrams(inBatch);
-    if (inBatch > addedGrams) setOpen(null);
+    if (inBatch > addedGrams) {
+      if (open) restoreFocus(open);
+      setOpen(null);
+    }
   }
 
   const stateOf = (food: Food) => states[food.name] ?? defaultState(food);
@@ -70,7 +83,9 @@ export function AddIngredientsScreen({ state, dispatch }: ScreenProps) {
 
       <div className="ai-pad0">
         <section className="ai-tray" aria-label="In this batch">
-          <p className="ai-m">In this batch: {items.length}</p>
+          <p className="ai-m" aria-live="polite">
+            In this batch: {items.length}
+          </p>
           <div className="ai-chips">
             {items.length ? (
               items.map((item, i) => (
@@ -90,6 +105,17 @@ export function AddIngredientsScreen({ state, dispatch }: ScreenProps) {
               <span className="ai-m">Nothing yet. Tap + to add.</span>
             )}
           </div>
+          {removed?.kind === 'ingredient' && (
+            <UndoNotice message={`Removed ${removed.item.food}.`} action="T67" onUndo={undo} />
+          )}
+          {undone?.kind === 'ingredient' && (
+            <UndoNotice
+              message={`Put back ${undone.item.food}.`}
+              action="T71"
+              verb="Redo"
+              onUndo={redo}
+            />
+          )}
         </section>
 
         <div className="ai-seg" role="tablist" aria-label="How to add">

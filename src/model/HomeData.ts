@@ -1,6 +1,5 @@
 import { foodValues } from './foodRepository';
-import type { Batch, Goal, Ingredient, LogEntry, Per100g } from './types';
-import { localDateKey } from './schedule';
+import type { Batch, Ingredient, Per100g } from './types';
 
 // Only fields needed to start a new batch, not a saved batch or its logs.
 export type HomeBatchDraft = Pick<Batch, 'name' | 'days' | 'mealsPerDay' | 'ingredients'>;
@@ -53,21 +52,6 @@ export function exampleTotals(ingredients: Ingredient[]): Per100g {
       };
     },
     { kcal: 0, protein: 0, carbs: 0, fat: 0 },
-  );
-}
-
-export function homeDailyTotals(log: LogEntry[], today: string): Goal {
-  return log.reduce<Goal>(
-    (total, entry) => {
-      if (localDateKey(new Date(entry.timestamp)) !== today) return total;
-      return {
-        calories: total.calories + entry.calories,
-        protein: total.protein + entry.protein,
-        carbs: total.carbs + entry.carbs,
-        fat: total.fat + entry.fat,
-      };
-    },
-    { calories: 0, protein: 0, carbs: 0, fat: 0 },
   );
 }
 

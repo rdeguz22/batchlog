@@ -1,7 +1,6 @@
 import { useReducer } from 'react';
 import { usePersist } from './hooks/usePersist';
 import { useHashBack } from './hooks/useHashBack';
-import { useToday } from './hooks/useToday';
 import { load } from './model/storage';
 import type { AppData } from './model/types';
 import { SCREEN_COMPONENTS } from './screens';
@@ -13,8 +12,7 @@ export function App() {
     return initialState(data, firstScreen(data));
   });
   const saved = usePersist(state.data);
-  useHashBack(state.ui.screen, dispatch);
-  useToday(); // TODO: pass today to screens that show daily totals (D6)
+  useHashBack(state, dispatch); // the phone's Back gesture sends the screen's Back transition
 
   const Screen = SCREEN_COMPONENTS[state.ui.screen];
   return (

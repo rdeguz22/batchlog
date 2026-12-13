@@ -10,6 +10,7 @@ const PATHS = {
   minus: 'M5 12h14',
   check: 'M5 12.5l4.5 4.5L19 7.5',
   undo: 'M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11',
+  redo: 'M15 14l5-5l-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13',
   more: 'M5 12h.01M12 12h.01M19 12h.01',
   search: 'M16 10a6 6 0 1 1-12 0a6 6 0 0 1 12 0M14.5 14.5L20 20',
   label: 'M6 3h8l5 5v13H6zM14 3v5h5M9 13h7M9 17h7',
@@ -56,6 +57,7 @@ export function Icon({
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
+      data-icon={name}
     >
       <path d={PATHS[name]} />
     </svg>

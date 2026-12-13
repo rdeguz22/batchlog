@@ -2,7 +2,7 @@
 // Log Other Food screen does to the data. Named by requirement so this reads as S11's spec.
 import { describe, expect, it } from 'vitest';
 import { FOODS } from '../../src/model/foodRepository';
-import { homeDailyTotals } from '../../src/model/HomeData';
+import { dailyTotals } from '../../src/model/totals';
 import { logOther, otherFoodsOn, quickAdd, removeLog } from '../../src/model/otherFood';
 import { emptyData } from '../../src/model/storage';
 import type { LogEntry } from '../../src/model/types';
@@ -14,7 +14,7 @@ const NOW = NOON.toISOString();
 const chicken = FOODS.find((f) => f.name === 'Chicken breast')!;
 const granola = { name: 'Granola bar', calories: 190, protein: 4, carbs: 29, fat: 7 };
 const run = (state: AppState, ...actions: Action[]) => actions.reduce(appReducer, state);
-const kcalToday = (s: AppState) => homeDailyTotals(s.data.log, TODAY).calories;
+const kcalToday = (s: AppState) => dailyTotals(s.data.log, TODAY).calories;
 const entry = (r: ReturnType<typeof logOther>) => {
   if (!r.ok) throw new Error(r.message);
   return r.entry;
@@ -33,7 +33,7 @@ describe('F54 logOther()', () => {
 
   it('the entry counts toward today’s totals', () => {
     const e = entry(logOther(chicken, 'raw', 150, NOON));
-    expect(homeDailyTotals([e], TODAY).calories).toBe(180);
+    expect(dailyTotals([e], TODAY).calories).toBe(180);
   });
 
   it('cooked and raw give different calories for the same weight', () => {
@@ -94,7 +94,7 @@ describe('F56 removeLog()', () => {
   it('takes one entry out and lowers today’s totals by exactly its calories', () => {
     const log = removeLog([a, b], a.id);
     expect(log).toEqual([b]);
-    expect(homeDailyTotals(log, TODAY).calories).toBe(180);
+    expect(dailyTotals(log, TODAY).calories).toBe(180);
   });
 
   it('an id that isn’t in the log changes nothing', () => {
@@ -112,13 +112,13 @@ describe('otherFoodsOn()', () => {
 });
 
 describe('S11 Log Other Food screen', () => {
-  it('T22 opens it from Home and T61 Done returns Home', () => {
+  it('F20 / F57: T22 opens it from Home and T61 Done returns Home', () => {
     const s = onLogOther();
     expect(s.ui.screen).toBe('S11');
     expect(run(s, { type: 'T61' }).ui.screen).toBe('S4');
   });
 
-  it('T54 opens it from Summary and Done returns to Summary', () => {
+  it('F20 / F57: T54 opens it from Summary and Done returns to Summary', () => {
     const s = run(initialState(emptyData(), 'S10'), { type: 'T54' }, { type: 'T61' });
     expect(s.ui.screen).toBe('S10');
   });
@@ -195,6 +195,28 @@ describe('S11 Log Other Food screen', () => {
     );
     const s = run(both, { type: 'T60', id: both.data.log[0].id });
     expect(s.data.log.map((e) => e.foodName)).toEqual(['Latte']);
+  });
+
+  it('T65 Undo puts a removed food back in its place, and today’s total with it', () => {
+    const two = run(
+      onLogOther(),
+      { type: 'T59', now: NOW, quick: granola },
+      { type: 'T59', now: NOW, quick: { ...granola, name: 'Latte', calories: 120 } },
+    );
+    const removed = run(two, { type: 'T60', id: two.data.log[0].id });
+    expect(removed.ui.removed).toMatchObject({ kind: 'log', index: 0 });
+    const undone = run(removed, { type: 'T65' });
+    expect(undone.data.log).toEqual(two.data.log);
+    expect(kcalToday(undone)).toBe(310);
+    expect(undone.ui.removed).toBeNull();
+  });
+
+  it('T65 does nothing twice, and nothing after leaving the screen', () => {
+    const added = run(onLogOther(), { type: 'T59', now: NOW, quick: granola });
+    const removed = run(added, { type: 'T60', id: added.data.log[0].id });
+    expect(run(removed, { type: 'T65' }, { type: 'T65' }).data.log).toHaveLength(1);
+    const left = run(removed, { type: 'T61' }, { type: 'T22' }, { type: 'T65' });
+    expect(left.data.log).toEqual([]);
   });
 
   it('T57 switching tabs clears the last tab’s error', () => {

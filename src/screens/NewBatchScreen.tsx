@@ -1,8 +1,11 @@
+import { useCallback } from 'react';
 import { fmt } from '../components/format';
 import { Stepper } from '../components/Stepper';
 import { Icon } from '../components/Icon';
 import { TopBar } from '../components/TopBar';
+import { UndoNotice } from '../components/UndoNotice';
 import { useToday } from '../hooks/useToday';
+import { useUndoShortcut } from '../hooks/useUndoShortcut';
 import { allFoods } from '../model/foodRepository';
 import { DAYS_RANGE, emptyDraft, MEALS_RANGE, nextReason } from '../model/batchDraft';
 import { batchTotals, ingredientValues, planText } from '../model/nutrition';
@@ -16,6 +19,13 @@ export function NewBatchScreen({ state, dispatch }: ScreenProps) {
   const foods = allFoods(state.data.customFoods);
   const totals = batchTotals(draft.ingredients, foods);
   const reason = nextReason(draft);
+  const { removed, undone } = state.ui;
+  const undo = useCallback(() => dispatch({ type: 'T66' }), [dispatch]);
+  const redo = useCallback(() => dispatch({ type: 'T70' }), [dispatch]);
+  useUndoShortcut(
+    removed?.kind === 'ingredient' ? undo : null,
+    undone?.kind === 'ingredient' ? redo : null,
+  );
 
   return (
     <main className="flow">
@@ -106,6 +116,17 @@ export function NewBatchScreen({ state, dispatch }: ScreenProps) {
           <Icon name="plus" size={18} strokeWidth={2.2} /> Add ingredients
         </button>
       </div>
+      {removed?.kind === 'ingredient' && (
+        <UndoNotice message={`Removed ${removed.item.food}.`} action="T66" onUndo={undo} />
+      )}
+      {undone?.kind === 'ingredient' && (
+        <UndoNotice
+          message={`Put back ${undone.item.food}.`}
+          action="T70"
+          verb="Redo"
+          onUndo={redo}
+        />
+      )}
 
       <section className="flow-card" aria-label="Estimated batch total">
         <p className="flow-muted">Estimated batch total</p>

@@ -63,6 +63,14 @@ export function removeLog(log: LogEntry[], id: string): LogEntry[] {
   return log.filter((e) => e.id !== id);
 }
 
+// Undo for ✕ (T65): put the removed entry back in its place, unless it's already there.
+export function restoreLog(log: LogEntry[], entry: LogEntry, index: number): LogEntry[] {
+  if (log.some((e) => e.id === entry.id)) return log;
+  const next = [...log];
+  next.splice(Math.min(index, next.length), 0, entry);
+  return next;
+}
+
 // What S11 lists under "Logged today": other foods only, by local date (D6).
 export function otherFoodsOn(log: LogEntry[], today: string): LogEntry[] {
   return log.filter((e) => e.batchId === null && localDateKey(new Date(e.timestamp)) === today);

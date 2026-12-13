@@ -3,33 +3,19 @@ import { BottomNav } from '../components/BottomNav';
 import { Gauge } from '../components/Gauge';
 import { Header } from '../components/Header';
 import { Icon } from '../components/Icon';
+import { percentOf } from '../components/format';
+import { ProgressBar } from '../components/ProgressBar';
 import { useToday } from '../hooks/useToday';
-import { HOME_EXAMPLES, copyHomeDraft, exampleTotals, homeDailyTotals } from '../model/HomeData';
+import { HOME_EXAMPLES, copyHomeDraft, exampleTotals } from '../model/HomeData';
 import { applyPreset } from '../model/macros';
 import { gramsLeft } from '../model/nutrition';
+import { dailyTotals } from '../model/totals';
 import { fromDateKey } from '../model/schedule';
 import type { ScreenProps } from './types';
 import './HomeScreen.css';
 
 const format = (number: number) => Math.round(number).toLocaleString('en-US');
-const percent = (value: number, goal: number) =>
-  goal > 0 ? Math.max(0, Math.min(100, (value / goal) * 100)) : 0;
-
-function ProgressBar({ value, goal, label }: { value: number; goal: number; label: string }) {
-  return (
-    <div
-      className="home-progress"
-      role="progressbar"
-      aria-label={label}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={Math.round(percent(value, goal))}
-      aria-valuetext={`${format(value)} of ${format(goal)}`}
-    >
-      <div style={{ width: `${percent(value, goal)}%` }} />
-    </div>
-  );
-}
+const percent = percentOf;
 
 // The hero ring, as in most calorie trackers: what's left in the middle, eaten and goal on
 // either side. Going over is shown plainly, not in red (adherence-neutral, like MacroFactor).
@@ -87,7 +73,7 @@ export function HomeScreen({ state, dispatch }: ScreenProps) {
   const today = useToday();
   const { batches, log } = state.data;
   const goal = state.data.goal ?? applyPreset('Cut');
-  const eaten = homeDailyTotals(log, today);
+  const eaten = dailyTotals(log, today);
   const fridge = batches.filter((batch) => !batch.closed);
   const recents = [...batches]
     .sort((a, b) => b.createdDate.localeCompare(a.createdDate))
@@ -113,6 +99,7 @@ export function HomeScreen({ state, dispatch }: ScreenProps) {
         <button
           type="button"
           className="icon-button home-menu-button"
+          data-action="menu"
           aria-label="More options"
           aria-expanded={showMenu}
           aria-controls={showMenu ? 'home-menu' : undefined}
@@ -135,7 +122,11 @@ export function HomeScreen({ state, dispatch }: ScreenProps) {
                   This can’t be undone.
                 </p>
                 <div className="home-reset-actions">
-                  <button type="button" onClick={() => setConfirmReset(false)}>
+                  <button
+                    type="button"
+                    data-action="reset-cancel"
+                    onClick={() => setConfirmReset(false)}
+                  >
                     Cancel
                   </button>
                   <button
@@ -152,6 +143,7 @@ export function HomeScreen({ state, dispatch }: ScreenProps) {
               <button
                 type="button"
                 className="home-menu-item"
+                data-action="reset-ask"
                 onClick={() => setConfirmReset(true)}
               >
                 <Icon name="trash" size={18} />

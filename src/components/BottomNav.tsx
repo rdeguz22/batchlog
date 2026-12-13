@@ -1,9 +1,12 @@
+import { createPortal } from 'react-dom';
 import type { Action } from '../state/appReducer';
 import { Icon, type IconName } from './Icon';
 import type { ScreenId } from '../state/transitions';
 
 // F21: Home, New batch, Summary. I2: every target is at least 44 x 44 px.
-// TODO: tabs from screens other than Home and Summary need their own transitions.
+// Rendered into <body>, outside <main>: the screen's fade-in animates a transform on <main>,
+// and a transformed ancestor would pin this "fixed" bar to the end of a long page in Chrome.
+// It appears on Home and Summary only: Figure 1 gives tab transitions to those two screens.
 export function BottomNav({
   screen,
   dispatch,
@@ -16,7 +19,7 @@ export function BottomNav({
     { label: 'New batch', icon: 'plus', target: 'S5', action: screen === 'S4' ? 'T18' : 'T56' },
     { label: 'Summary', icon: 'chart', target: 'S10', action: 'T23' },
   ];
-  return (
+  return createPortal(
     <nav className="bottom-nav" aria-label="Main">
       {tabs.map((t) => (
         <button
@@ -37,6 +40,7 @@ export function BottomNav({
           {t.label}
         </button>
       ))}
-    </nav>
+    </nav>,
+    document.body,
   );
 }

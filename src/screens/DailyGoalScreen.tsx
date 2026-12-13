@@ -25,7 +25,7 @@ export function DailyGoalScreen({ state, dispatch }: ScreenProps) {
 
   return (
     <main className="setup">
-      <div className="setup-top">
+      <header className="setup-top">
         <button
           type="button"
           className="icon-button"
@@ -41,7 +41,7 @@ export function DailyGoalScreen({ state, dispatch }: ScreenProps) {
             <span className="done" />
           </div>
         )}
-      </div>
+      </header>
       <div className="setup-head">
         {inSetup && <p className="step">Step 2 of 2</p>}
         <Header title="Daily Goal" />
@@ -56,11 +56,10 @@ export function DailyGoalScreen({ state, dispatch }: ScreenProps) {
               type="button"
               data-action="T9"
               aria-pressed={draft.preset === name}
-              aria-label={`${name}, ${PRESETS[name].toLocaleString('en-US')} kcal`}
               onClick={() => dispatch({ type: 'T9', preset: name })}
             >
-              <strong>{name}</strong>
-              <span>{PRESETS[name].toLocaleString('en-US')} kcal</span>
+              {/* The space keeps the accessible name "Cut 2,200 kcal", matching what is shown. */}
+              <strong>{name}</strong> <span>{PRESETS[name].toLocaleString('en-US')} kcal</span>
             </button>
           ))}
         </fieldset>

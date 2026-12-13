@@ -48,6 +48,13 @@ export function removeIngredient(draft: BatchDraft, index: number): BatchDraft {
   return { ...draft, ingredients: draft.ingredients.filter((_, i) => i !== index) };
 }
 
+// Undo for ✕ (T66, T67): the inverse of removing an ingredient is putting it back where it was.
+export function restoreIngredient(draft: BatchDraft, item: Ingredient, index: number): BatchDraft {
+  const ingredients = [...draft.ingredients];
+  ingredients.splice(Math.min(index, ingredients.length), 0, item);
+  return { ...draft, ingredients };
+}
+
 // F26: why Next is greyed out, or '' when it can be used.
 export function nextReason(draft: BatchDraft): string {
   const named = draft.name.trim().length > 0;

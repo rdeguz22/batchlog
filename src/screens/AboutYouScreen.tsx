@@ -29,7 +29,7 @@ export function AboutYouScreen({ state, dispatch }: ScreenProps) {
 
   return (
     <main className="setup">
-      <div className="setup-top">
+      <header className="setup-top">
         <p className="brand">
           <span className="brand-mark">
             <Icon name="pot" size={20} strokeWidth={2.1} />
@@ -40,7 +40,7 @@ export function AboutYouScreen({ state, dispatch }: ScreenProps) {
           <span className="done" />
           <span />
         </div>
-      </div>
+      </header>
       <div className="setup-head">
         <p className="step">Step 1 of 2 · Optional</p>
         <Header title="About You" />
@@ -99,6 +99,7 @@ export function AboutYouScreen({ state, dispatch }: ScreenProps) {
             <button
               key={s}
               type="button"
+              data-action="pick-sex"
               aria-pressed={sex === s}
               onClick={() => setSex(sex === s ? '' : s)}
             >

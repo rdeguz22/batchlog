@@ -68,6 +68,26 @@ export function logPortion(
   };
 }
 
+// The next portion the app suggests on By weight: what's left split over the meals left.
+// It updates as you eat, so a big portion early makes the later ones smaller. Once more
+// portions are logged than were planned, the rest of the batch is the suggestion.
+// suggestedPortion(2150 g batch, 5 meals, 1 portion of 450 g logged) -> { grams: 425, mealsLeft: 4 }
+export function suggestedPortion(
+  batch: Batch,
+  log: LogEntry[],
+): { grams: number; mealsLeft: number } | null {
+  const left = gramsLeft(batch, log);
+  if (left <= 0) return null;
+  const portions = log.filter((e) => e.batchId === batch.id).length;
+  const mealsLeft = Math.max(1, batch.days * batch.mealsPerDay - portions);
+  return { grams: Math.round(left / mealsLeft), mealsLeft };
+}
+
+// Everything (or all but crumbs, 1% or less) is logged: the Batch screen offers to close it.
+export function allLogged(batch: Batch, log: LogEntry[]): boolean {
+  return gramsLeft(batch, log) <= batch.cookedWeight * 0.01;
+}
+
 // F49: the Close batch card shows at 10% or less left.
 export function showCloseCard(batch: Batch, log: LogEntry[]): boolean {
   return gramsLeft(batch, log) / batch.cookedWeight <= 0.1;

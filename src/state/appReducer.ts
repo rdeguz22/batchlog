@@ -8,6 +8,7 @@ import {
   nextReason,
   rememberAmounts,
   removeIngredient,
+  restoreIngredient,
   saveReason,
   toggleMealDay,
   updateBasics,
@@ -28,9 +29,17 @@ import { copyHomeDraft, makeHomeDemoBatches, type HomeBatchDraft } from '../mode
 import { portionGrams, type LogTab } from '../model/logMethods';
 import type { PresetName } from '../model/macros';
 import { closeBatch, gramsLeft, logPortion } from '../model/nutrition';
-import { logOther, quickAdd, removeLog } from '../model/otherFood';
+import { logOther, quickAdd, removeLog, restoreLog } from '../model/otherFood';
 import { emptyData } from '../model/storage';
-import type { AppData, Container, FoodState, LogEntry, LogMethodId, Profile } from '../model/types';
+import type {
+  AppData,
+  Container,
+  FoodState,
+  Ingredient,
+  LogEntry,
+  LogMethodId,
+  Profile,
+} from '../model/types';
 import {
   validateContainer,
   validateGoal,
@@ -51,7 +60,18 @@ export interface UiState {
   notice: string | null; // one-line confirmation, e.g. "Container saved" (I4)
   errors: Record<string, string>; // field -> message (I6)
   goalDraft: GoalDraft | null; // Daily Goal while typing; kept across S12 and Back to S2 (F8, F14)
+  removed: Removed | null; // the last thing ✕ took away, so Undo can put it back (T65–T67)
+  undone: Undone | null; // the last thing Undo reversed, so Redo can do it again (T68–T71)
 }
+
+// What ✕ removed and where it was: enough to undo it (a memento, as in the command pattern).
+export type Removed =
+  | { kind: 'log'; entry: LogEntry; index: number }
+  | { kind: 'ingredient'; item: Ingredient; index: number };
+
+// What Undo reversed: a portion it took back out (T46), or a removal it put back (T65–T67).
+// A one-step redo stack; any other change clears it, as a new command clears a redo stack.
+export type Undone = { kind: 'portion'; entry: LogEntry } | Removed;
 
 export interface AppState {
   data: AppData; // saved (D1)
@@ -94,6 +114,9 @@ export type Action =
   | { type: 'T60'; id: string }
   | { type: string; [key: string]: unknown };
 
+// Undo and Redo keep the redo memento; every other change on the screen clears it.
+const HISTORY = new Set(['T46', 'T65', 'T66', 'T67', 'T68', 'T69', 'T70', 'T71']);
+
 // Setup screens are never a place to "go back" to after setup is finished.
 const SETUP: ScreenId[] = ['S2'];
 // Moves that start a fresh history: the setup steps and the bottom navigation tabs.
@@ -112,12 +135,14 @@ export function initialState(data: AppData, screen: ScreenId = 'S4'): AppState {
       notice: null,
       errors: {},
       goalDraft: null,
+      removed: null,
+      undone: null,
     },
   };
 }
 
 // Leaving a screen clears its errors, its confirmation line, and the Undo card (F47).
-const LEAVE = { errors: {}, lastLoggedId: null, notice: null };
+const LEAVE = { errors: {}, lastLoggedId: null, notice: null, removed: null, undone: null };
 
 function navigate(ui: UiState, id: string, to: ScreenId | typeof PREVIOUS): UiState {
   if (to === PREVIOUS) {
@@ -161,12 +186,57 @@ function logged(state: AppState, entry: LogEntry, data: Partial<AppData> = {}): 
   };
 }
 
+// ✕ on an ingredient (T28, T63) remembers what it removed, so Undo (T66, T67) can restore it.
+function removedIngredient(state: AppState, draft: BatchDraft, index: number): AppState {
+  const item = draft.ingredients[index];
+  if (!item) return state;
+  return {
+    ...state,
+    ui: {
+      ...state.ui,
+      batchDraft: removeIngredient(draft, index),
+      errors: {},
+      removed: { kind: 'ingredient', item, index },
+    },
+  };
+}
+
+function undoIngredient(state: AppState): AppState {
+  const r = state.ui.removed;
+  const d = state.ui.batchDraft;
+  if (r?.kind !== 'ingredient' || !d) return state;
+  return {
+    ...state,
+    ui: {
+      ...state.ui,
+      batchDraft: restoreIngredient(d, r.item, r.index),
+      removed: null,
+      undone: r,
+    },
+  };
+}
+
+// Redo for an ingredient removal: take it out again, which offers Undo again.
+function redoIngredient(state: AppState): AppState {
+  const u = state.ui.undone;
+  const d = state.ui.batchDraft;
+  if (u?.kind !== 'ingredient' || !d) return state;
+  const next = removedIngredient(state, d, u.index);
+  return { ...next, ui: { ...next.ui, undone: null } };
+}
+
 const withDraft = (state: AppState, draft: BatchDraft): AppState => ({
   ...state,
   ui: { ...state.ui, batchDraft: draft, errors: {} },
 });
 
 export function appReducer(state: AppState, action: Action): AppState {
+  const next = reduce(state, action);
+  if (next === state || HISTORY.has(action.type) || !next.ui.undone) return next;
+  return { ...next, ui: { ...next.ui, undone: null } };
+}
+
+function reduce(state: AppState, action: Action): AppState {
   const t = findTransition(state.ui.screen, action.type);
   if (!t) return state; // not an arrow out of this screen: refused
 
@@ -284,8 +354,17 @@ export function appReducer(state: AppState, action: Action): AppState {
     case 'T28': {
       const d = state.ui.batchDraft;
       if (!d) return state;
-      return withDraft(state, removeIngredient(d, action.index as number));
+      return removedIngredient(state, d, action.index as number);
     }
+
+    case 'T66':
+    case 'T67':
+      // Undo for ✕ on an ingredient (New Batch or the Add Ingredients tray).
+      return undoIngredient(state);
+
+    case 'T70':
+    case 'T71':
+      return redoIngredient(state);
 
     case 'T29': {
       // Next is refused until there is a name and an ingredient (T29b, F26).
@@ -321,7 +400,7 @@ export function appReducer(state: AppState, action: Action): AppState {
       // ✕ on a tray chip takes that ingredient back out.
       const d = state.ui.batchDraft;
       if (!d) return state;
-      return withDraft(state, removeIngredient(d, action.index as number));
+      return removedIngredient(state, d, action.index as number);
     }
 
     case 'T35':
@@ -426,11 +505,21 @@ export function appReducer(state: AppState, action: Action): AppState {
 
     case 'T46': {
       // Undo: the inverse of "add this entry" is "remove this entry" (command pattern).
-      const id = state.ui.lastLoggedId;
-      if (!id) return state;
+      const entry = state.data.log.find((e) => e.id === state.ui.lastLoggedId);
+      if (!entry) return state;
       return {
-        data: { ...state.data, log: state.data.log.filter((e) => e.id !== id) },
-        ui: { ...state.ui, lastLoggedId: null },
+        data: { ...state.data, log: state.data.log.filter((e) => e.id !== entry.id) },
+        ui: { ...state.ui, lastLoggedId: null, undone: { kind: 'portion', entry } },
+      };
+    }
+
+    case 'T68': {
+      // Redo: log the same entry again, with its Undo card back.
+      const u = state.ui.undone;
+      if (u?.kind !== 'portion') return state;
+      return {
+        data: { ...state.data, log: [...state.data.log, u.entry] },
+        ui: { ...state.ui, lastLoggedId: u.entry.id, undone: null },
       };
     }
 
@@ -502,16 +591,37 @@ export function appReducer(state: AppState, action: Action): AppState {
       return logged(state, result.entry);
     }
 
-    case 'T60':
-      // F56: ✕ on a logged food takes it back out of today's totals.
+    case 'T60': {
+      // F56: ✕ on a logged food takes it back out of today's totals, with Undo (T65).
+      const index = state.data.log.findIndex((e) => e.id === action.id);
+      if (index < 0) return state;
+      const entry = state.data.log[index];
       return {
-        data: { ...state.data, log: removeLog(state.data.log, action.id as string) },
-        ui: { ...state.ui, errors: {}, notice: null },
+        data: { ...state.data, log: removeLog(state.data.log, entry.id) },
+        ui: { ...state.ui, errors: {}, notice: null, removed: { kind: 'log', entry, index } },
       };
+    }
 
-    // TODO: a case for each remaining data-changing transition, following
-    // validate -> call the model -> return next state.
+    case 'T65': {
+      const r = state.ui.removed;
+      if (r?.kind !== 'log') return state;
+      return {
+        data: { ...state.data, log: restoreLog(state.data.log, r.entry, r.index) },
+        ui: { ...state.ui, removed: null, undone: r },
+      };
+    }
 
+    case 'T69': {
+      // Redo: remove the same food again, which offers Undo again.
+      const u = state.ui.undone;
+      if (u?.kind !== 'log') return state;
+      return {
+        data: { ...state.data, log: removeLog(state.data.log, u.entry.id) },
+        ui: { ...state.ui, undone: null, removed: u },
+      };
+    }
+
+    // Every other transition only changes the screen: the table already said where it goes.
     default:
       return { ...state, ui: navigate(state.ui, t.id, t.to) };
   }

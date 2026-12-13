@@ -64,9 +64,9 @@ export const TRANSITIONS: Transition[] = [
   T('T30', 'S5', 'S4', 'cancel'),
   T('T31', 'S6', 'S6', 'switch Search / Label tab'),
   T('T32', 'S6', 'S6', 'search'),
-  T('T33', 'S6', 'S6', 'select food + grams'),
+  T('T33', 'S6', 'S6', 'add a food with its grams'),
   T('T34', 'S6', 'S6', 'switch raw / cooked / dry'),
-  T('T35', 'S6', 'S5', 'add N ingredients'),
+  T('T35', 'S6', 'S5', 'done'),
   T('T36', 'S6', 'S6', 'save label food [error]'),
   T('T37', 'S6', 'S5', 'back'),
   T('T38', 'S7', 'S7', 'enter scale reading / pot [error]'),
@@ -96,6 +96,13 @@ export const TRANSITIONS: Transition[] = [
   T('T62', 'S4', 'S4', 'load demo data'),
   T('T63', 'S6', 'S6', 'remove ingredient from tray'),
   T('T64', 'S4', 'S2', 'reset all data'),
+  T('T65', 'S11', 'S11', 'undo remove item'),
+  T('T66', 'S5', 'S5', 'undo remove ingredient'),
+  T('T67', 'S6', 'S6', 'undo remove ingredient from tray'),
+  T('T68', 'S8', 'S8', 'redo log portion'),
+  T('T69', 'S11', 'S11', 'redo remove item'),
+  T('T70', 'S5', 'S5', 'redo remove ingredient'),
+  T('T71', 'S6', 'S6', 'redo remove ingredient from tray'),
 ];
 
 export function findTransition(from: ScreenId, id: string): Transition | undefined {
