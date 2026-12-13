@@ -3,6 +3,10 @@ import { fromDateKey } from '../model/schedule';
 
 export const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
 
+// Share of a goal as 0–100, for bars and rings; never past 100 (going over is said in text).
+export const percentOf = (value: number, goal: number) =>
+  goal > 0 ? Math.max(0, Math.min(100, (value / goal) * 100)) : 0;
+
 export const oneDecimal = (n: number) => (Math.round(n * 10) / 10).toFixed(1);
 
 // "Fri, Nov 13" from a date or a YYYY-MM-DD key.

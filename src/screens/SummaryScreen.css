@@ -1,0 +1,344 @@
+/* S10 Summary. Colours come from the shared tokens in styles.css; buttons start from the
+   global button rule and only change what differs here. */
+.summary {
+  gap: 16px;
+  padding: 20px 20px calc(116px + env(safe-area-inset-bottom, 0px));
+}
+.summary h1 {
+  font-size: 36px;
+}
+.summary h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.summary-section > h2,
+.summary-section > .summary-row > h2 {
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.summary-header {
+  padding-top: 4px;
+}
+.summary-date {
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+.summary-muted {
+  color: var(--muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.summary-grow {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.summary-grow strong {
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.summary-grow small {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.summary-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 18px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow);
+}
+.summary-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+.summary .summary-chip {
+  gap: 6px;
+  padding: 0 14px 0 12px;
+  border-color: transparent;
+  border-radius: 999px;
+  background: var(--accent-bg);
+  color: var(--accent-text);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.summary .summary-chip:where(:hover:not(:disabled)) {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.summary-big {
+  font-family: var(--font-display);
+  font-size: 40px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.summary-big span {
+  font-family: 'Figtree Variable', system-ui, sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+
+/* Macros: a coloured dot and bar each (--dot comes from .macro-protein etc. in styles.css). */
+.summary-macros {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.summary-macro {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.summary-macro .progress {
+  --bar: var(--dot);
+  height: 6px;
+}
+.summary-macro-name {
+  font-weight: 650;
+}
+.summary-macro-name::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 99px;
+  background: var(--dot);
+}
+
+/* This week: one series, so one colour (--chart) and no legend; the readout and the table
+   carry the values. Columns are at most 24 px wide, rounded at the top and square at the
+   baseline; the goal is a solid hairline in a text colour. */
+.week-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 4px 0 0;
+}
+.week-readout {
+  font-size: 14px;
+  color: var(--text2);
+}
+.week-readout strong {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.week-plot {
+  position: relative;
+  display: flex;
+  /* Into the card's padding, so seven columns stay 44 px wide even at 375 px (I2). The
+     bars are 24 px at most, so the columns need no gap between them. */
+  margin: 0 -10px;
+  height: 164px;
+  border-bottom: 1px solid var(--border-strong);
+}
+.week-goal {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px solid var(--muted);
+  pointer-events: none;
+  z-index: 1;
+}
+.week-key {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.week-key-line {
+  width: 18px;
+  border-top: 1px solid var(--muted);
+}
+.summary .week-day {
+  flex: 1 1 0;
+  min-width: 0;
+  height: auto;
+  min-height: 44px;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 0 0 6px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.summary .week-day:where(:hover:not(:disabled)),
+.summary .week-day[aria-pressed='true'] {
+  background: var(--sunk);
+  color: var(--ink);
+}
+.week-track {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  flex: 1;
+  width: 100%;
+}
+.week-bar {
+  width: min(24px, 70%);
+  border-radius: 4px 4px 0 0;
+  background: var(--chart);
+  transition: height 0.5s var(--ease);
+}
+.week-day.today .week-label {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+.week-table summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  color: var(--accent-text);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.week-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.week-table th,
+.week-table td {
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  text-align: left;
+}
+.week-table td {
+  text-align: right;
+  font-weight: 600;
+}
+.week-table thead th {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+/* Today's portions and batches */
+.summary-empty {
+  color: var(--muted);
+  font-size: 14px;
+}
+.summary-list {
+  gap: 0;
+  padding: 4px 16px;
+  list-style: none;
+}
+.summary-list > li + li {
+  border-top: 1px solid var(--line);
+}
+.summary-portion {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+}
+.summary-time {
+  width: 64px;
+  flex: none;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.summary-kcal {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.summary .summary-batch {
+  width: 100%;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  padding: 14px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  text-align: left;
+  font-weight: 500;
+}
+.summary .summary-batch:where(:hover:not(:disabled)) {
+  background: transparent;
+}
+.summary .summary-batch:where(:hover:not(:disabled)) .summary-view {
+  text-decoration: underline;
+}
+.summary-batch-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.summary-view {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--accent-text);
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.summary .gauge {
+  height: 6px;
+}
+.summary .gauge.low {
+  margin-bottom: 20px;
+}
+.summary .gauge .tag {
+  position: absolute;
+  top: 12px;
+  left: 0;
+  color: var(--warn);
+  font-size: 12px;
+  font-weight: 700;
+}
+/* Closed batches: how much got logged, in a neutral bar (it's a result, not a goal). */
+.summary-logged {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--sunk);
+  overflow: hidden;
+}
+.summary-logged span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--muted);
+}

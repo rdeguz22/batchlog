@@ -109,3 +109,122 @@ test.describe('F14: Macros Explainer', () => {
     await expect(page.getByRole('heading', { name: 'Daily Goal' })).toBeVisible();
   });
 });
+
+test.describe('Home', () => {
+  test('F15: Macros opens a panel of protein, carbs and fat against the goal; again closes it', async ({
+    page,
+  }) => {
+    await returning(page);
+    await page.goto('./');
+    const toggle = page.locator('[data-action="T17"]');
+    await toggle.click();
+    await expect(page.getByText('0 / 195 g')).toBeVisible();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await toggle.click();
+    await expect(page.getByText('0 / 195 g')).toBeHidden();
+  });
+
+  test('F19: Edit daily goal opens Daily Goal filled in with the saved goal', async ({ page }) => {
+    await returning(page);
+    await page.goto('./');
+    await page.locator('[data-action="T21"]').click();
+    await expect(page.getByRole('heading', { name: 'Daily Goal' })).toBeVisible();
+    await expect(page.getByLabel('Calories (kcal)')).toHaveValue('2600');
+    await expect(page.getByLabel('Protein (g)')).toHaveValue('195');
+    await expect(page.getByLabel('Fat (g)')).toHaveValue('72');
+  });
+
+  test('F21: the bottom navigation highlights the current tab and opens New batch', async ({
+    page,
+  }) => {
+    await returning(page);
+    await page.goto('./');
+    const nav = page.getByRole('navigation', { name: 'Main' });
+    await expect(nav.getByRole('button', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
+    await expect(nav.getByRole('button', { name: 'Home' })).toHaveClass(/active/);
+    await nav.getByRole('button', { name: 'New batch' }).click();
+    await expect(page.getByRole('heading', { name: 'New Batch' })).toBeVisible();
+  });
+
+  test('a tap below the floating tab bar, at the screen edge, still opens that tab', async ({
+    page,
+  }) => {
+    await returning(page);
+    await page.goto('./');
+    const tab = page.getByRole('navigation', { name: 'Main' }).getByRole('button', {
+      name: 'Summary',
+    });
+    const box = (await tab.boundingBox())!;
+    const height = page.viewportSize()!.height;
+    expect(box.y + box.height).toBeLessThan(height - 10); // it floats above the edge
+    await page.mouse.click(box.x + box.width / 2, height - 1);
+    await expect(page.getByRole('heading', { name: 'Summary' })).toBeVisible();
+  });
+
+  test('F58: examples show until the first batch; then recent batches show the date made', async ({
+    page,
+  }) => {
+    await returning(page);
+    await page.goto('./');
+    await expect(page.getByRole('heading', { name: 'Start from an example' })).toBeVisible();
+    await page.locator('[data-action="T62"]').click();
+    await expect(page.getByRole('heading', { name: 'Start from an example' })).toBeHidden();
+    await expect(page.getByRole('heading', { name: 'Recent batches' })).toBeVisible();
+    const made = new Date().toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    });
+    await expect(page.getByText(`Made ${made} · Reuse batch`).first()).toBeVisible();
+  });
+});
+
+// The phone's Back gesture (useHashBack) sends the same transition as the on-screen Back.
+test.describe('phone Back gesture', () => {
+  test('goes back from Macros Explainer to Home, like Got it', async ({ page }) => {
+    await returning(page);
+    await page.goto('./');
+    await page.locator('[data-action="T17"]').click();
+    await page.getByRole('button', { name: 'What are macros?' }).click();
+    await expect(page.getByRole('heading', { name: 'What are macros?' })).toBeVisible();
+    await page.goBack();
+    await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
+  });
+
+  test('goes back a setup step from Daily Goal and keeps About You’s entries (F8)', async ({
+    page,
+  }) => {
+    await page.goto('./');
+    await page.getByLabel('Age').fill('21');
+    await page.getByRole('button', { name: 'Save & next' }).click();
+    await expect(page.getByRole('heading', { name: 'Daily Goal' })).toBeVisible();
+    await page.goBack();
+    await expect(page.getByRole('heading', { name: 'About You' })).toBeVisible();
+    await expect(page.getByLabel('Age')).toHaveValue('21');
+  });
+
+  test('is refused on New Batch, so a stray swipe never throws the draft away', async ({
+    page,
+  }) => {
+    await returning(page);
+    await page.goto('./');
+    await page.locator('[data-action="T18"]').first().click();
+    await page.getByLabel('Batch name').fill('Chili');
+    await page.goBack();
+    await expect(page.getByRole('heading', { name: 'New Batch' })).toBeVisible();
+    await expect(page.getByLabel('Batch name')).toHaveValue('Chili');
+  });
+});
+
+test('phone Back gesture: after Done from a batch, one Back on Home leaves the app', async ({
+  page,
+}) => {
+  await returning(page);
+  await page.goto('./');
+  await page.locator('[data-action="T62"]').click();
+  await page.locator('[data-action="T19"]').first().click();
+  await page.locator('footer [data-action="T49"]').click(); // Done, not Back
+  await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL('about:blank'); // the page before the app
+});

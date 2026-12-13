@@ -25,5 +25,3 @@ export function mealDates(start: Date, days: number, mealDays: number[]): Date[]
   }
   return out;
 }
-
-// TODO D6 dailyTotals(log, clock), F59 weeklyTotals

@@ -8,5 +8,12 @@ export default defineConfig({
   test: {
     include: ['tests/unit/**/*.test.ts'],
     environment: 'node',
+    // npm run test:coverage. Unit tests cover the model and state layers; screens are
+    // covered by the Playwright tests instead, so they are left out of this report.
+    coverage: {
+      provider: 'v8',
+      include: ['src/model/**', 'src/state/**', 'src/hooks/useHashBack.ts'],
+      reporter: ['text', 'html'],
+    },
   },
 });

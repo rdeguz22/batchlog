@@ -2,6 +2,7 @@
 // which screen opens. Named by requirement so this file reads as the batch part's spec.
 import { describe, expect, it } from 'vitest';
 import { copyHomeDraft } from '../../src/model/HomeData';
+import { capacity } from '../../src/model/logMethods';
 import { gramsLeft } from '../../src/model/nutrition';
 import { emptyData } from '../../src/model/storage';
 import { appReducer, initialState, type Action, type AppState } from '../../src/state/appReducer';
@@ -59,6 +60,17 @@ describe('S5 New Batch', () => {
   it('F25: ✕ removes that ingredient', () => {
     const s = run(picking(), { type: 'T35' }, { type: 'T28', index: 0 });
     expect(s.ui.batchDraft!.ingredients.map((i) => i.food)).toEqual(['Chicken breast']);
+  });
+
+  it('T66: Undo after ✕ restores the ingredient; leaving New Batch ends the chance', () => {
+    const before = run(picking(), { type: 'T35' });
+    const removed = run(before, { type: 'T28', index: 1 });
+    expect(removed.ui.removed).toMatchObject({ kind: 'ingredient', index: 1 });
+    expect(run(removed, { type: 'T66' }).ui.batchDraft!.ingredients).toEqual(
+      before.ui.batchDraft!.ingredients,
+    );
+    const away = run(removed, { type: 'T27' }, { type: 'T37' }, { type: 'T66' });
+    expect(away.ui.batchDraft!.ingredients.map((i) => i.food)).toEqual(['Penne']);
   });
 
   it('F26 / T29b: Next is refused without a name and an ingredient', () => {
@@ -163,6 +175,12 @@ describe('S6 Add Ingredients', () => {
     const s = run(picking(), { type: 'T63', index: 0 });
     expect(s.ui.screen).toBe('S6');
     expect(s.ui.batchDraft!.ingredients.map((i) => i.food)).toEqual(['Chicken breast']);
+  });
+
+  it('T67: Undo after ✕ on a tray chip puts that ingredient back where it was', () => {
+    const before = picking().ui.batchDraft!.ingredients;
+    const s = run(picking(), { type: 'T63', index: 0 }, { type: 'T67' });
+    expect(s.ui.batchDraft!.ingredients).toEqual(before);
   });
 
   it('T35: Done reopens New Batch with everything that was added', () => {
@@ -283,6 +301,13 @@ describe('S8 Batch', () => {
     );
     expect(s.ui.logTab).toBe('weighRest');
     expect(s.ui.errors).toEqual({});
+  });
+
+  it('D4: a container stores its name and weights; capacity is full minus empty', () => {
+    const glass = { name: 'Glass', emptyWeight: 350, fullWeight: 750 };
+    expect(capacity(glass)).toBe(400);
+    const s = run(onBatch(), { type: 'T47', container: glass });
+    expect(s.data.containers).toEqual([glass]);
   });
 
   it('F44: logging a saved container records its capacity', () => {

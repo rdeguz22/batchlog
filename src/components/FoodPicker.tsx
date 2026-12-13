@@ -42,10 +42,16 @@ export function FoodRow({
 
   return (
     <>
-      <div className="ai-r">
+      <div className="ai-r" data-food={food.name}>
         <div className="ai-grow">
           <div className="ai-rt">
-            <button type="button" className="ai-nb" aria-expanded={isOpen} onClick={onToggle}>
+            <button
+              type="button"
+              className="ai-nb"
+              data-action="grams-open"
+              aria-expanded={isOpen}
+              onClick={onToggle}
+            >
               {food.name}
             </button>
             {states.length > 1 ? (
@@ -77,7 +83,7 @@ export function FoodRow({
             type="button"
             className="ai-sm"
             data-action={action}
-            aria-label={`Add ${lastAmount} grams of ${food.name}`}
+            aria-label={`Add ${fmt(lastAmount)} g of ${food.name}`} // includes the visible "500 g"
             onClick={() => onAdd(lastAmount)}
           >
             <Icon name="plus" size={14} /> {fmt(lastAmount)} g
@@ -86,6 +92,7 @@ export function FoodRow({
           <button
             type="button"
             className="ai-sm ai-plus"
+            data-action="grams-open"
             aria-label={`Add ${food.name}`}
             aria-expanded={isOpen}
             onClick={onToggle}

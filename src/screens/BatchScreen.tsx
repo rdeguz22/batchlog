@@ -1,12 +1,21 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { ErrorMessage } from '../components/ErrorMessage';
 import { fmt, longDate, oneDecimal, toNumber } from '../components/format';
 import { Gauge } from '../components/Gauge';
 import { Icon } from '../components/Icon';
 import { TopBar } from '../components/TopBar';
+import { UndoNotice } from '../components/UndoNotice';
 import { useToday } from '../hooks/useToday';
+import { useUndoShortcut } from '../hooks/useUndoShortcut';
 import { capacity, LOG_METHODS, type LogTab } from '../model/logMethods';
-import { closedSummary, gramsLeft, percentLeft, perMeal, portionValues } from '../model/nutrition';
+import {
+  allLogged,
+  closedSummary,
+  gramsLeft,
+  percentLeft,
+  portionValues,
+  suggestedPortion,
+} from '../model/nutrition';
 import type { Batch, Container, LogEntry } from '../model/types';
 import type { Action } from '../state/appReducer';
 import type { ScreenProps } from './types';
@@ -17,6 +26,13 @@ import './batchFlow.css';
 export function BatchScreen({ state, dispatch }: ScreenProps) {
   const { data, ui } = state;
   const batch = data.batches.find((b) => b.id === ui.openBatchId);
+  // Ctrl+Z / ⌘Z does what the Undo button on the Portion logged card does (T46); Ctrl+Y /
+  // ⌘⇧Z logs that portion again (T68).
+  const undo = useCallback(() => dispatch({ type: 'T46' }), [dispatch]);
+  const redo = useCallback(() => dispatch({ type: 'T68' }), [dispatch]);
+  useUndoShortcut(ui.lastLoggedId ? undo : null, ui.undone?.kind === 'portion' ? redo : null);
+  // "Not yet" on the offer to close; it comes back the next time the batch is opened.
+  const [keepOpen, setKeepOpen] = useState(false);
   const done = (
     <footer className="flow-foot">
       <button
@@ -46,6 +62,7 @@ export function BatchScreen({ state, dispatch }: ScreenProps) {
   const pct = percentLeft(batch, data.log);
   const low = pct <= 10;
   const last = data.log.find((e) => e.id === ui.lastLoggedId);
+  const finished = allLogged(batch, data.log) && !keepOpen;
 
   return (
     <main className="flow">
@@ -93,20 +110,35 @@ export function BatchScreen({ state, dispatch }: ScreenProps) {
           </div>
         </section>
       ) : (
-        <LeftCard batch={batch} left={left} pct={pct} low={low} />
+        <>
+          {ui.undone?.kind === 'portion' && (
+            <UndoNotice
+              message={`Took back ${fmt(ui.undone.entry.grams)} g.`}
+              action="T68"
+              verb="Redo"
+              onUndo={redo}
+            />
+          )}
+          <LeftCard batch={batch} left={left} pct={pct} low={low} />
+        </>
       )}
 
-      {/* A successful log or save remounts its form, which clears the fields. */}
-      <LogPortionCard
-        key={ui.lastLoggedId ?? 'none'}
-        batch={batch}
-        left={left}
-        tab={ui.logTab}
-        containers={data.containers}
-        selectedContainer={ui.selectedContainer}
-        error={ui.errors.portion}
-        dispatch={dispatch}
-      />
+      {finished ? (
+        <FinishedCard batch={batch} onKeepOpen={() => setKeepOpen(true)} dispatch={dispatch} />
+      ) : (
+        // A successful log or save remounts its form, which clears the fields.
+        <LogPortionCard
+          key={ui.lastLoggedId ?? 'none'}
+          batch={batch}
+          log={data.log}
+          left={left}
+          tab={ui.logTab}
+          containers={data.containers}
+          selectedContainer={ui.selectedContainer}
+          error={ui.errors.portion}
+          dispatch={dispatch}
+        />
+      )}
 
       <ContainerCard
         key={`containers-${data.containers.length}`}
@@ -115,7 +147,7 @@ export function BatchScreen({ state, dispatch }: ScreenProps) {
         dispatch={dispatch}
       />
 
-      <CloseSection batch={batch} log={data.log} low={low} dispatch={dispatch} />
+      {!finished && <CloseSection batch={batch} log={data.log} low={low} dispatch={dispatch} />}
 
       {done}
     </main>
@@ -152,6 +184,7 @@ function LeftCard({
 
 function LogPortionCard({
   batch,
+  log,
   left,
   tab,
   containers,
@@ -160,6 +193,7 @@ function LogPortionCard({
   dispatch,
 }: {
   batch: Batch;
+  log: LogEntry[];
   left: number;
   tab: LogTab;
   containers: Container[];
@@ -170,7 +204,7 @@ function LogPortionCard({
   const [grams, setGrams] = useState('');
   const [leftNow, setLeftNow] = useState('');
   const method = LOG_METHODS.find((m) => m.id === tab)!;
-  const planned = perMeal(batch.cookedWeight, batch.days * batch.mealsPerDay);
+  const suggestion = suggestedPortion(batch, log);
   const container = containers.find((c) => c.name === selectedContainer);
 
   // F43: the live preview while typing (I4). Only the tap on Log portion changes data.
@@ -180,7 +214,7 @@ function LogPortionCard({
   };
   const preview = (g: number) => `${fmt(g)} g is ${values(g)}.`;
 
-  const log = () =>
+  const logIt = () =>
     dispatch({
       type: 'T44',
       method: tab,
@@ -231,7 +265,7 @@ function LogPortionCard({
             min={0}
             value={leftNow}
             onChange={(e) => setLeftNow(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && log()}
+            onKeyDown={(e) => e.key === 'Enter' && logIt()}
           />
         </label>
         <p className="flow-muted" aria-live="polite">
@@ -251,14 +285,31 @@ function LogPortionCard({
             type="number"
             inputMode="numeric"
             min={1}
-            placeholder={String(planned)}
             value={grams}
             onChange={(e) => setGrams(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && log()}
+            onKeyDown={(e) => e.key === 'Enter' && logIt()}
           />
         </label>
+        {/* A suggestion, never a default: it fills the field only when tapped (mixed initiative). */}
+        {suggestion && (
+          <div className="flow-row">
+            <span className="flow-muted flow-grow">
+              Suggested: what’s left ÷ {suggestion.mealsLeft} meal
+              {suggestion.mealsLeft === 1 ? '' : 's'} left
+            </span>
+            <button
+              type="button"
+              className="flow-small"
+              data-action="portion-suggest"
+              aria-pressed={g === suggestion.grams}
+              onClick={() => setGrams(String(suggestion.grams))}
+            >
+              Use {fmt(suggestion.grams)} g
+            </button>
+          </div>
+        )}
         <p className="flow-muted" aria-live="polite">
-          {g > 0 ? preview(g) : `Your planned portion is ${fmt(planned)} g.`}
+          {g > 0 ? preview(g) : 'Type the weight on the scale.'}
         </p>
       </>
     );
@@ -287,7 +338,7 @@ function LogPortionCard({
       <p className="flow-note">{method.helper}</p>
       {body}
       <ErrorMessage message={error} />
-      <button type="button" className="flow-primary" data-action="T44" onClick={log}>
+      <button type="button" className="flow-primary" data-action="T44" onClick={logIt}>
         Log portion
       </button>
     </section>
@@ -375,6 +426,45 @@ function ContainerCard({
   );
 }
 
+// When everything is logged, the app proposes closing instead of waiting to be asked
+// (propose, but don't act unless told). "Not yet" keeps it open; closing still can't be undone,
+// so the proposal itself is the one question asked.
+function FinishedCard({
+  batch,
+  onKeepOpen,
+  dispatch,
+}: {
+  batch: Batch;
+  onKeepOpen: () => void;
+  dispatch: (a: Action) => void;
+}) {
+  const today = useToday();
+  return (
+    <section className="flow-card flow-warn" aria-labelledby="finished-title">
+      <h2 id="finished-title" className="flow-card-title">
+        All logged. Close {batch.name}?
+      </h2>
+      <p className="flow-muted">
+        Closing shows how much of what you cooked got logged. It moves out of your fridge and can’t
+        be reopened.
+      </p>
+      <div className="flow-grid2">
+        <button type="button" data-action="close-later" onClick={onKeepOpen}>
+          Not yet
+        </button>
+        <button
+          type="button"
+          className="flow-danger"
+          data-action="T48"
+          onClick={() => dispatch({ type: 'T48', today })}
+        >
+          Close batch
+        </button>
+      </div>
+    </section>
+  );
+}
+
 // F49: a Close batch card at 10% or less left; above that, a smaller "close early" link.
 // Closing can't be undone, so it asks once before sending T48.
 function CloseSection({
@@ -402,7 +492,7 @@ function CloseSection({
           It moves out of your fridge and can’t be reopened. {fmt(s.unlogged)} g is still unlogged.
         </p>
         <div className="flow-grid2">
-          <button type="button" onClick={() => setConfirming(false)}>
+          <button type="button" data-action="close-cancel" onClick={() => setConfirming(false)}>
             Keep it open
           </button>
           <button

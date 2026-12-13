@@ -1,14 +1,17 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { ErrorMessage } from '../components/ErrorMessage';
 import { FoodRow, LabelForm } from '../components/FoodPicker';
 import { FoodSearchList } from '../components/FoodSearchList';
 import { fmt, toNumber } from '../components/format';
 import { Header } from '../components/Header';
 import { Icon, type IconName } from '../components/Icon';
+import { UndoNotice } from '../components/UndoNotice';
 import { useToday } from '../hooks/useToday';
+import { useRestoreFocus } from '../hooks/useRestoreFocus';
+import { useUndoShortcut } from '../hooks/useUndoShortcut';
 import { allFoods, defaultState } from '../model/foodRepository';
-import { homeDailyTotals } from '../model/HomeData';
 import { otherFoodsOn } from '../model/otherFood';
+import { dailyTotals } from '../model/totals';
 import type { FoodState } from '../model/types';
 import type { ScreenProps } from './types';
 import './batchFlow.css';
@@ -32,16 +35,23 @@ export function LogOtherScreen({ state, dispatch }: ScreenProps) {
   const [states, setStates] = useState<Record<string, FoodState>>({});
   const today = useToday();
   const { customFoods, log, goal } = state.data;
-  const { errors, notice } = state.ui;
+  const { errors, notice, removed, undone } = state.ui;
+  const undo = useCallback(() => dispatch({ type: 'T65' }), [dispatch]);
+  const redo = useCallback(() => dispatch({ type: 'T69' }), [dispatch]);
+  useUndoShortcut(removed?.kind === 'log' ? undo : null, undone?.kind === 'log' ? redo : null);
   const foods = allFoods(customFoods);
   const todays = otherFoodsOn(log, today);
-  const eaten = homeDailyTotals(log, today).calories;
+  const eaten = dailyTotals(log, today).calories;
   const loggedBefore = [...new Set(log.filter((e) => !e.batchId).map((e) => e.foodName ?? ''))];
 
   // A successful log closes the grams row and clears the form (it remounts on a new count).
+  const restoreFocus = useRestoreFocus();
   const [count, setCount] = useState(log.length);
   if (log.length !== count) {
-    if (log.length > count) setOpen(null);
+    if (log.length > count) {
+      if (open) restoreFocus(open);
+      setOpen(null);
+    }
     setCount(log.length);
   }
 
@@ -83,6 +93,17 @@ export function LogOtherScreen({ state, dispatch }: ScreenProps) {
               <span className="ai-m">Nothing yet. Pick a food below.</span>
             )}
           </div>
+          {removed?.kind === 'log' && (
+            <UndoNotice message={`Removed ${removed.entry.foodName}.`} action="T65" onUndo={undo} />
+          )}
+          {undone?.kind === 'log' && (
+            <UndoNotice
+              message={`Put back ${undone.entry.foodName}.`}
+              action="T69"
+              verb="Redo"
+              onUndo={redo}
+            />
+          )}
         </section>
 
         <div className="ai-seg" role="tablist" aria-label="How to log">

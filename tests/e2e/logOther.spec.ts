@@ -92,7 +92,7 @@ test('F56: ✕ removes a logged food and lowers the total', async ({ page }) => 
   await quickAdd(page, 'Latte', '120');
   await expect(page.getByText('310 kcal', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Remove Granola bar' }).click();
-  await expect(tray(page)).not.toContainText('Granola bar');
+  await expect(page.getByRole('button', { name: 'Remove Granola bar' })).toHaveCount(0);
   await expect(page.getByText('120 kcal', { exact: true })).toBeVisible();
 });
 
@@ -102,4 +102,17 @@ test('food logged here counts on Home and survives a reload', async ({ page }) =
   await expect(page.getByText('2,410', { exact: true })).toBeVisible(); // kcal left
   await page.reload();
   await expect(page.getByText('2,410', { exact: true })).toBeVisible();
+});
+
+test('T65: Undo after ✕ puts the food back, from the button or Ctrl/⌘+Z', async ({ page }) => {
+  await quickAdd(page, 'Granola bar', '190');
+  await page.getByRole('button', { name: 'Remove Granola bar' }).click();
+  await expect(page.getByText('Removed Granola bar.')).toBeVisible();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(tray(page)).toContainText('Granola bar 190 kcal');
+  await expect(page.getByText('Removed Granola bar.')).toBeHidden();
+
+  await page.getByRole('button', { name: 'Remove Granola bar' }).click();
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(tray(page)).toContainText('Granola bar 190 kcal');
 });

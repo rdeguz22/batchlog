@@ -1,0 +1,76 @@
+# Runs every check on each push and pull request, so a change that breaks lint, types, unit
+# tests or the end-to-end tests (Chromium and WebKit, C3) shows up before it is merged.
+# On main, once every check has passed, the built site is published to GitHub Pages
+# (https://rdeguz22.github.io/batchlog/), so the hosted app is always a tested build.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch: # a "Run workflow" button in the Actions tab, e.g. to redeploy
+
+# One deployment at a time; a newer push replaces a deployment still waiting to run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run test:coverage
+      - run: npm run build
+
+      # The site that the deploy job publishes: exactly the build these tests ran against.
+      - name: Keep the built site for deployment
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npm run e2e
+
+      - name: Upload the Playwright report when a browser test fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
+
+      - name: Upload the coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage/
+          retention-days: 7
+
+  deploy:
+    # Only from main, and only after every check above passed.
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pages: write # publish to GitHub Pages
+      id-token: write # prove the deployment comes from this repository's workflow
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

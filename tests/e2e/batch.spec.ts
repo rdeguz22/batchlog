@@ -132,6 +132,119 @@ test.describe('creating a batch', () => {
   });
 });
 
+test.describe('batch screens', () => {
+  test('F17: tapping a batch card in “In your fridge” opens that batch', async ({ page }) => {
+    await page.locator('[data-action="T62"]').click();
+    await page.locator('[data-action="T19"]', { hasText: 'Turkey sweet potato chili' }).click();
+    await expect(page.getByRole('heading', { name: 'Turkey sweet potato chili' })).toBeVisible();
+  });
+
+  test('F28: Search and Label tabs on Add Ingredients swap their panels', async ({ page }) => {
+    await page.locator('[data-action="T18"]').first().click();
+    await page.locator('[data-action="T27"]').click();
+    await expect(page.getByLabel('Search foods')).toBeVisible();
+    await page.getByRole('tab', { name: 'Label' }).click();
+    await expect(page.getByLabel('Serving size (g)')).toBeVisible();
+    await expect(page.getByLabel('Search foods')).toBeHidden();
+    await page.getByRole('tab', { name: 'Search' }).click();
+    await expect(page.getByLabel('Serving size (g)')).toBeHidden();
+  });
+
+  test('I9: after Add, keyboard focus stays on that food instead of jumping to the top', async ({
+    page,
+  }) => {
+    await page.locator('[data-action="T18"]').first().click();
+    await page.locator('[data-action="T27"]').click();
+    await page.getByRole('button', { name: 'Add Onion', exact: true }).click();
+    await page.getByLabel('Grams of Onion').fill('250');
+    await page.getByLabel('Grams of Onion').press('Enter'); // keyboard only
+    await expect(page.getByText('In this batch: 1')).toBeVisible();
+    // Onion moved into "Used in your last batches"; focus followed it there.
+    await expect(
+      page.locator('[data-food="Onion"] [data-action="grams-open"]').first(),
+    ).toBeFocused();
+  });
+
+  test('F39: Show details reveals per-100 g values; tapping again hides them', async ({ page }) => {
+    await fillNewBatch(page);
+    await page.locator('[data-action="T29"]').click();
+    await page.getByLabel('Scale reading (g)').fill('4000');
+    await page.locator('[data-action="T40"]').click();
+    await expect(page.getByText('Per 100 g cooked')).toBeVisible();
+    await page.locator('[data-action="T40"]').click();
+    await expect(page.getByText('Per 100 g cooked')).toBeHidden();
+  });
+
+  test('C2: after the first load, a whole batch works with the network off', async ({
+    page,
+    context,
+  }) => {
+    await context.setOffline(true);
+    await saveBatch(page);
+    await logGrams(page, 410);
+    await expect(page.getByRole('status', { name: 'Portion logged' })).toBeVisible();
+  });
+});
+
+test.describe('undo', () => {
+  test('T66: Undo after ✕ on New Batch puts the ingredient back', async ({ page }) => {
+    await fillNewBatch(page);
+    await page.getByRole('button', { name: 'Remove Penne' }).click();
+    await expect(page.getByText('Removed Penne.')).toBeVisible();
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect(page.getByRole('button', { name: 'Remove Penne' })).toBeVisible();
+  });
+
+  test('T67: Ctrl/⌘+Z after ✕ on a tray chip puts the ingredient back', async ({ page }) => {
+    await page.locator('[data-action="T18"]').first().click();
+    await page.locator('[data-action="T27"]').click();
+    await addFood(page, 'Penne', '500');
+    await page.getByRole('button', { name: 'Remove Penne' }).click();
+    await expect(page.getByText('In this batch: 0')).toBeVisible();
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect(page.getByText('In this batch: 1')).toBeVisible();
+  });
+
+  test('F47: Ctrl/⌘+Z undoes the last portion, but not while typing in a field', async ({
+    page,
+  }) => {
+    await saveBatch(page);
+    await logGrams(page, 410);
+    await expect(page.getByRole('status', { name: 'Portion logged' })).toBeVisible();
+    await page.getByLabel('Portion weight (g)').fill('12');
+    await page.getByLabel('Portion weight (g)').press('ControlOrMeta+z'); // text undo, not T46
+    await expect(page.getByRole('status', { name: 'Portion logged' })).toBeVisible();
+    await page.locator('body').click({ position: { x: 5, y: 5 } });
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect(page.getByRole('status', { name: 'Portion logged' })).toBeHidden();
+    await expect(page.getByText('2,150 g', { exact: true })).toBeVisible();
+  });
+
+  test('T70: after Undo on New Batch, Redo takes the ingredient out again', async ({ page }) => {
+    await fillNewBatch(page);
+    await page.getByRole('button', { name: 'Remove Penne' }).click();
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect(page.getByText('Put back Penne.')).toBeVisible();
+    await page.getByRole('button', { name: 'Redo' }).click();
+    await expect(page.getByRole('button', { name: 'Remove Penne' })).toBeHidden();
+    await expect(page.getByText('Removed Penne.')).toBeVisible();
+  });
+
+  test('T68: Ctrl+Y and Ctrl/⌘+Shift+Z log an undone portion again', async ({ page }) => {
+    await saveBatch(page);
+    await logGrams(page, 410);
+    const card = page.getByRole('status', { name: 'Portion logged' });
+    await page.locator('body').click({ position: { x: 5, y: 5 } });
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect(page.getByText('Took back 410 g.')).toBeVisible();
+    await page.keyboard.press('Control+y');
+    await expect(card).toContainText('410 g');
+    await page.keyboard.press('ControlOrMeta+z');
+    await page.keyboard.press('ControlOrMeta+Shift+z');
+    await expect(card).toContainText('1,740 g, 81%');
+  });
+});
+
 test.describe('F18: reusing a batch', () => {
   test('an example recipe opens New Batch already filled in', async ({ page }) => {
     await page.getByRole('button', { name: /Chicken & rice bowls/ }).click();
@@ -166,6 +279,22 @@ test.describe('logging and closing', () => {
     await expect(card).toContainText('1,740 g, 81%');
     await page.locator('[data-action="T46"]').click();
     await expect(page.getByText('2,150 g', { exact: true })).toBeVisible();
+  });
+
+  test('the suggested portion fills the field only when tapped, and updates as you eat', async ({
+    page,
+  }) => {
+    await saveBatch(page); // 2,150 g over 5 meals
+    const field = page.getByLabel('Portion weight (g)');
+    await expect(page.getByText('Suggested: what’s left ÷ 5 meals left')).toBeVisible();
+    await expect(field).toHaveValue('');
+    await page.getByRole('button', { name: 'Use 430 g' }).click();
+    await expect(field).toHaveValue('430');
+    await expect(page.getByText(/^430 g is /)).toBeVisible();
+    await page.getByLabel('Portion weight (g)').fill('600');
+    await page.locator('[data-action="T44"]').click();
+    // 1,550 g left over 4 meals
+    await expect(page.getByRole('button', { name: 'Use 388 g' })).toBeVisible();
   });
 
   test('F46: a portion larger than what is left shows an error', async ({ page }) => {
@@ -229,6 +358,27 @@ test.describe('logging and closing', () => {
     await page.locator('footer [data-action="T49"]').click();
     await expect(page.locator('[data-action="T19"]', { hasText: 'Chicken penne' })).toBeVisible();
     await expect(page.getByText('Almost gone')).toBeVisible();
+  });
+
+  test('once everything is logged it offers to close; Not yet keeps it open', async ({ page }) => {
+    await saveBatch(page);
+    await logGrams(page, 2150);
+    const offer = page.getByRole('region', { name: 'All logged. Close Chicken penne?' });
+    await expect(offer).toBeVisible();
+    await expect(page.getByLabel('Portion weight (g)')).toHaveCount(0);
+    await offer.getByRole('button', { name: 'Not yet' }).click();
+    await expect(offer).toBeHidden();
+    await expect(page.getByRole('heading', { name: 'Close batch' })).toBeVisible();
+  });
+
+  test('Close batch on the offer opens Closed Batch', async ({ page }) => {
+    await saveBatch(page);
+    await logGrams(page, 2150);
+    await page
+      .getByRole('region', { name: /All logged/ })
+      .locator('[data-action="T48"]')
+      .click();
+    await expect(page.getByText('100% logged')).toBeVisible();
   });
 
   test('closing asks first, and "Keep it open" leaves the batch alone', async ({ page }) => {

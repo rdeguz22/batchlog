@@ -270,17 +270,12 @@
   border-radius: 99px;
   background: var(--macro);
 }
-.home-progress {
+.home-hero .progress {
   height: 6px;
   background: var(--hero-track);
-  border-radius: 999px;
-  overflow: hidden;
 }
-.home-progress > div {
-  height: 100%;
-  background: var(--macro);
-  border-radius: inherit;
-  transition: width 0.5s var(--ease);
+.home-macro .progress {
+  --bar: var(--macro);
 }
 .batch-home .home-hero-link {
   align-self: flex-start;
