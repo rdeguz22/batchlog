@@ -2,6 +2,7 @@ import { ErrorMessage } from '../components/ErrorMessage';
 import { Header } from '../components/Header';
 import { Icon } from '../components/Icon';
 import { draftFrom, draftMessage } from '../model/goalDraft';
+import { suggestCalories } from '../model/goalSuggest';
 import { PRESETS, type PresetName } from '../model/macros';
 import type { ScreenProps } from './types';
 
@@ -16,6 +17,7 @@ const MACROS = [
 export function DailyGoalScreen({ state, dispatch }: ScreenProps) {
   const inSetup = state.data.goal === null; // no saved goal yet = first launch
   const draft = state.ui.goalDraft ?? draftFrom(state.data.goal);
+  const suggested = suggestCalories(state.data.profile); // null unless About You was filled in
   const errors = state.ui.errors;
 
   function save(e: React.FormEvent) {
@@ -48,6 +50,22 @@ export function DailyGoalScreen({ state, dispatch }: ScreenProps) {
       </div>
 
       <form onSubmit={save}>
+        {suggested && (
+          <div className="goal-suggest">
+            <p>
+              From About You: about <strong>{suggested.toLocaleString('en-US')} kcal</strong> a day
+              to maintain your weight, if you train most days.
+            </p>
+            <button
+              type="button"
+              data-action="T10"
+              onClick={() => dispatch({ type: 'T10', value: String(suggested) })}
+            >
+              Use {suggested.toLocaleString('en-US')} kcal
+            </button>
+          </div>
+        )}
+
         <fieldset className="presets">
           <legend>Start from a preset</legend>
           {(Object.keys(PRESETS) as PresetName[]).map((name) => (
