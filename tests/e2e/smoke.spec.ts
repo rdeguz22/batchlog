@@ -229,21 +229,23 @@ test('phone Back gesture: after Done from a batch, one Back on Home leaves the a
   await expect(page).toHaveURL('about:blank'); // the page before the app
 });
 
-test('F6: About You answers suggest a daily goal', async ({ page }) => {
+test('F6: About You answers set the presets', async ({ page }) => {
   await page.goto('./');
   await page.getByLabel('Height (in)').fill('70');
   await page.getByLabel('Weight (lb)').fill('170');
   await page.getByLabel('Age').fill('21');
   await page.getByRole('button', { name: 'Male', exact: true }).click();
   await page.getByRole('button', { name: 'Save & next' }).click();
-  await expect(page.getByText('about 2,750 kcal a day', { exact: false })).toBeVisible();
-  await page.getByRole('button', { name: 'Use 2,750 kcal' }).click();
+  await expect(page.getByText('Presets from About You')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Cut 2,350 kcal' })).toBeVisible();
+  await page.getByRole('button', { name: 'Maintain 2,750 kcal' }).click();
   await expect(page.getByLabel('Calories (kcal)')).toHaveValue('2750');
   await expect(page.getByLabel('Protein (g)')).toHaveValue('206');
 });
 
-test('F7: skipping About You shows no suggestion', async ({ page }) => {
+test('F7: skipping About You keeps the default presets', async ({ page }) => {
   await page.goto('./');
   await page.getByRole('button', { name: 'Skip' }).click();
-  await expect(page.getByText('From About You')).toHaveCount(0);
+  await expect(page.getByText('Presets from About You')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Maintain 2,600 kcal' })).toBeVisible();
 });

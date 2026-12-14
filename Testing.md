@@ -50,7 +50,7 @@ Unit files are in `tests/unit/`, end-to-end (e2e) files in `tests/e2e/`. Each ta
 
 | ID  | Requirement (short)                                          | Tested in                                                                  | Example test                                                                          |
 | --- | ------------------------------------------------------------ | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| F6  | Save & next stores the profile (all optional)                | `appReducer.test.ts`                                                       | F6: Save & next stores the profile, blanks included, and opens Daily Goal             |
+| F6  | Save & next stores the profile (all optional)                | `appReducer.test.ts`,, `goalSuggest.test.ts`, `smoke.spec.ts`              | F6: Save & next stores the profile, blanks included, and opens Daily Goal             |
 | F7  | Skip saves nothing                                           | `appReducer.test.ts`                                                       | F7: Skip opens Daily Goal and saves nothing                                           |
 | F8  | Back during setup keeps entries                              | `appReducer.test.ts`, `smoke.spec.ts`                                      | goes back a setup step from Daily Goal and keeps About You's entries (F8)             |
 | F9  | Presets fill the goal and highlight                          | `goalDraft.test.ts`, `macros.test.ts`                                      | F9: a preset fills all four fields and highlights its chip                            |

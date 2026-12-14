@@ -45,9 +45,9 @@ export function draftToGoal(d: GoalDraft): Goal {
   };
 }
 
-// T9
-export function pickPreset(name: PresetName): GoalDraft {
-  return { ...str(applyPreset(name)), preset: name, split: null };
+// T9: calories is the preset's number on screen (from About You, if filled in).
+export function pickPreset(name: PresetName, calories?: number): GoalDraft {
+  return { ...str(applyPreset(name, calories)), preset: name, split: null };
 }
 
 // T10: macros follow the calories, using the user's split if they have one.

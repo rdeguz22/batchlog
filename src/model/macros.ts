@@ -19,8 +19,7 @@ export function suggestMacros(calories: number, split: Split = DEFAULT_SPLIT): M
 }
 
 // F9: applyPreset('Maintain') -> 2,600 / 195 / 293 / 72
-export function applyPreset(name: PresetName): Goal {
-  const calories = PRESETS[name];
+export function applyPreset(name: PresetName, calories: number = PRESETS[name]): Goal {
   return { calories, ...suggestMacros(calories) };
 }
 

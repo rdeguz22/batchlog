@@ -197,6 +197,16 @@ Requirements not listed here were built exactly as written; the list is at the e
 
 **Reason:** Our test runner, Vitest 5, supports Node 22.12+, 24 and 26+ only, so Node 20 and the odd-numbered Node 25 are outside what it supports. `package.json` declares this in `engines`.
 
+## F6, About You sets the presets — 2026-12-13
+
+**Change:** Revised requirement F6.
+
+**Original:** Save & next stores the profile (all optional).
+
+**Revised:** Save & next stores the profile (all optional). When height, weight and age are given, the Daily Goal presets use it: Maintain is the estimated daily intake (Mifflin-St Jeor resting energy × 1.55 for training most days, rounded to the nearest 50 kcal), and Cut and Bulk are 400 kcal either side. Without them, the presets stay 2,200 / 2,600 / 3,000.
+
+**Reason:** What we found while testing: About You asked for height, weight and sex, but nothing used the answers, so every user saw the same Daily Goal screen. We first added a separate suggestion card with a "Use" button, then folded the suggestion into the presets. That leaves one fewer control on the screen, and the preset users already tap becomes personal.
+
 ## Requirements built as specified
 
-Every other requirement in the specification was built as written: F6–F13, F15–F20, F23–F29, F31, F33, F35–F48, F50–F53, F57, F58, D1 (less the account, see Login), D2–D7, I1, I3–I10, I12, I13 and C1–C3. [Testing.md](Testing.md) maps each one to its tests, and `tests/unit/docs.test.ts` fails if any requirement in the specification loses its named test.
+Every other requirement in the specification was built as written: F7–F13, F15–F20, F23–F29, F31, F33, F35–F48, F50–F53, F57, F58, D1 (less the account, see Login), D2–D7, I1, I3–I10, I12, I13 and C1–C3. [Testing.md](Testing.md) maps each one to its tests, and `tests/unit/docs.test.ts` fails if any requirement in the specification loses its named test.

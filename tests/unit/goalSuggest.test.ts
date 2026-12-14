@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { suggestCalories } from '../../src/model/goalSuggest';
+import { presetsFor, suggestCalories } from '../../src/model/goalSuggest';
 
 describe('suggestCalories (F6: About You suggests a goal)', () => {
   const base = { height: 70, weight: 170, age: 21 };
@@ -21,5 +21,19 @@ describe('suggestCalories (F6: About You suggests a goal)', () => {
 
   it('stays within the allowed goal range', () => {
     expect(suggestCalories({ height: 96, weight: 600, age: 18, sex: 'Male' })).toBe(6000);
+  });
+});
+
+describe('presetsFor (F6: About You sets the presets)', () => {
+  it('centres Maintain on the suggestion, 400 kcal either side', () => {
+    expect(presetsFor({ height: 70, weight: 170, age: 21, sex: 'Male' })).toEqual({
+      Cut: 2350,
+      Maintain: 2750,
+      Bulk: 3150,
+    });
+  });
+
+  it('keeps the default presets without About You', () => {
+    expect(presetsFor({})).toEqual({ Cut: 2200, Maintain: 2600, Bulk: 3000 });
   });
 });

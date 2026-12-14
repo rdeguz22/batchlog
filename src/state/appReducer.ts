@@ -25,6 +25,7 @@ import {
   setMacro,
   type GoalDraft,
 } from '../model/goalDraft';
+import { presetsFor } from '../model/goalSuggest';
 import { copyHomeDraft, makeHomeDemoBatches, type HomeBatchDraft } from '../model/HomeData';
 import { portionGrams, type LogTab } from '../model/logMethods';
 import type { PresetName } from '../model/macros';
@@ -262,7 +263,7 @@ function reduce(state: AppState, action: Action): AppState {
       const a = action as Extract<Action, { type: 'T9' | 'T10' | 'T11' }>;
       const next =
         a.type === 'T9'
-          ? pickPreset(a.preset)
+          ? pickPreset(a.preset, presetsFor(state.data.profile)[a.preset])
           : a.type === 'T10'
             ? setCalories(draft, a.value)
             : setMacro(draft, a.field, a.value);

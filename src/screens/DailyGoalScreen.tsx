@@ -2,8 +2,8 @@ import { ErrorMessage } from '../components/ErrorMessage';
 import { Header } from '../components/Header';
 import { Icon } from '../components/Icon';
 import { draftFrom, draftMessage } from '../model/goalDraft';
-import { suggestCalories } from '../model/goalSuggest';
-import { PRESETS, type PresetName } from '../model/macros';
+import { presetsFor, suggestCalories } from '../model/goalSuggest';
+import type { PresetName } from '../model/macros';
 import type { ScreenProps } from './types';
 
 // S3 Daily Goal (F9–F14, I10). The form lives in ui.goalDraft, not in useState, so it survives
@@ -17,7 +17,8 @@ const MACROS = [
 export function DailyGoalScreen({ state, dispatch }: ScreenProps) {
   const inSetup = state.data.goal === null; // no saved goal yet = first launch
   const draft = state.ui.goalDraft ?? draftFrom(state.data.goal);
-  const suggested = suggestCalories(state.data.profile); // null unless About You was filled in
+  const suggested = suggestCalories(state.data.profile) !== null; // About You was filled in
+  const presets = presetsFor(state.data.profile); // F6: Maintain = the suggestion, if any
   const errors = state.ui.errors;
 
   function save(e: React.FormEvent) {
@@ -50,25 +51,15 @@ export function DailyGoalScreen({ state, dispatch }: ScreenProps) {
       </div>
 
       <form onSubmit={save}>
-        {suggested && (
-          <div className="goal-suggest">
-            <p>
-              From About You: about <strong>{suggested.toLocaleString('en-US')} kcal</strong> a day
-              to maintain your weight, if you train most days.
-            </p>
-            <button
-              type="button"
-              data-action="T10"
-              onClick={() => dispatch({ type: 'T10', value: String(suggested) })}
-            >
-              Use {suggested.toLocaleString('en-US')} kcal
-            </button>
-          </div>
-        )}
-
         <fieldset className="presets">
-          <legend>Start from a preset</legend>
-          {(Object.keys(PRESETS) as PresetName[]).map((name) => (
+          <legend>{suggested ? 'Presets from About You' : 'Start from a preset'}</legend>
+          {suggested && (
+            <p className="preset-note">
+              Maintain is about what you burn if you train most days. Cut and Bulk are 400 kcal
+              either side.
+            </p>
+          )}
+          {(Object.keys(presets) as PresetName[]).map((name) => (
             <button
               key={name}
               type="button"
@@ -77,7 +68,7 @@ export function DailyGoalScreen({ state, dispatch }: ScreenProps) {
               onClick={() => dispatch({ type: 'T9', preset: name })}
             >
               {/* The space keeps the accessible name "Cut 2,200 kcal", matching what is shown. */}
-              <strong>{name}</strong> <span>{PRESETS[name].toLocaleString('en-US')} kcal</span>
+              <strong>{name}</strong> <span>{presets[name].toLocaleString('en-US')} kcal</span>
             </button>
           ))}
         </fieldset>
