@@ -46,11 +46,11 @@ describe('D6 today’s totals', () => {
 });
 
 describe('T62 demo data', () => {
-  it('adds one batch per example with nothing logged and every day on', () => {
+  it('adds one batch per example with nothing logged, starting today', () => {
     const batches = makeHomeDemoBatches(TODAY);
     expect(batches.map((b) => b.name)).toEqual(HOME_EXAMPLES.map((e) => e.name));
     expect(batches.every((b) => !b.closed && b.createdDate === TODAY)).toBe(true);
-    expect(batches[0].mealDays).toEqual([0, 1, 2, 3, 4, 5, 6]);
+    expect(batches.every((b) => b.startDate === TODAY)).toBe(true);
   });
 
   it('Load demo data fills an empty fridge and logs nothing as eaten', () => {
@@ -82,14 +82,19 @@ describe('phone Back gesture (useHashBack)', () => {
     expect(backAction(on('S3', true))).toBe('T14b');
   });
 
-  it('sends nothing on Home, Summary, About You and New Batch (Cancel would lose the draft)', () => {
-    for (const screen of ['S4', 'S10', 'S2', 'S5'] as ScreenId[]) {
+  it('sends nothing on Home, Summary and New Batch (Cancel would lose the draft)', () => {
+    for (const screen of ['S4', 'S10', 'S5'] as ScreenId[]) {
       expect(backAction(on(screen))).toBeNull();
     }
   });
 
+  it('on About You it leaves the app during setup, and returns to Daily Goal from your details', () => {
+    expect(backAction(on('S2', false))).toBeNull();
+    expect(backAction(on('S2', true))).toBe('T74');
+  });
+
   it('every transition it sends is a real arrow out of that screen', () => {
-    for (const screen of ['S3', 'S6', 'S7', 'S8', 'S9', 'S11', 'S12'] as ScreenId[]) {
+    for (const screen of ['S2', 'S3', 'S6', 'S7', 'S8', 'S9', 'S11', 'S12'] as ScreenId[]) {
       const s = on(screen);
       expect(appReducer(s, { type: backAction(s)! })).not.toBe(s);
     }

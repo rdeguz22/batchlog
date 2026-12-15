@@ -65,7 +65,7 @@ This walks through the tasks from our specification in the order a real user wou
 | 1. Set a daily goal              | Done in step 3 above. Change it later with **Edit daily goal** on Home; **What are macros?** explains your numbers.                                                                                                                                     |
 | 2. Create and save a batch       | Tap **Start a new batch**. Name it, then **Add ingredients**: tap **+** next to Penne, type 500, tap **Add**; do the same for Chicken breast (1000). Tap **Done**, then **Next**. Type a scale reading of 4000, keep the large pot, tap **Save batch**. |
 | 3. Log a portion by weight       | On the batch, tap **Use … g** next to the suggestion (or type a weight), then **Log portion**. A card shows the portion and what's left. Try **Undo**, then **Redo**.                                                                                   |
-| 4. Log a portion without a scale | Under **Save a container**, name it, enter empty 350 and full 750, tap **Save container**. The **Container** tab now logs 400 g in one tap.                                                                                                             |
+| 4. Log a portion without a scale | Open the **Container** tab: name the box, enter empty 350 and full 750, tap **Save container**. From then on, that tab logs 400 g in one tap.                                                                                                           |
 | 5. Finish and close a batch      | Open the **Weigh rest** tab, enter 0 (nothing left), tap **Log portion**. The app offers **All logged. Close …?**; tap **Close batch** to see how much of what you cooked got logged.                                                                   |
 | 6. Log food from outside a batch | On Home tap **Log other food**. Search for a food and add grams, copy one from a nutrition label, or use **Quick add** with just a name and calories. ✕ removes one, with Undo.                                                                         |
 | 7. Review progress               | Tap the **Summary** tab: today against your goal, this week as a chart (**Show as table** for the numbers), today's portions, and every batch with **View summary**.                                                                                    |
@@ -84,12 +84,12 @@ The build is static files only. Any static host can serve `dist/`.
 ## Running the tests
 
 ```bash
-npm test                   # 212 unit tests (Vitest), about 1 second
+npm test                   # 232 unit tests (Vitest), about 1 second
 npx playwright install     # once: downloads Chromium and WebKit for the browser tests
-npm run e2e                # 78 end-to-end tests in Chromium and WebKit, 156 runs, about 2 minutes
+npm run e2e                # 86 end-to-end tests in Chromium and WebKit, 172 runs, about 2 minutes
 ```
 
-`npm run e2e` starts the dev server itself if one isn't already running. A full pass ends with `Tests 212 passed (212)` for `npm test` and `156 passed` for `npm run e2e`.
+`npm run e2e` starts the dev server itself if one isn't already running. A full pass ends with `Tests 232 passed (232)` for `npm test` and `172 passed` for `npm run e2e`.
 
 Other checks:
 

@@ -34,11 +34,6 @@ export function validateWeigh(scaleReading: number, potWeight: number): Validati
   return OK;
 }
 
-// F38
-export function validateSchedule(mealDays: number[]): ValidationResult {
-  return mealDays.length === 0 ? fail('mealDays', 'Pick at least one day.') : OK;
-}
-
 // F46
 export function validatePortion(grams: number, gramsLeft: number): ValidationResult {
   if (!Number.isFinite(grams) || grams <= 0) {

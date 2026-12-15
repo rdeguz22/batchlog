@@ -144,6 +144,55 @@ describe('first-launch setup (S2, S3)', () => {
   });
 });
 
+describe('your details after setup (T72–T74)', () => {
+  // Home -> Edit goal -> Edit your details, with the user's details saved during setup.
+  const details = () =>
+    run(
+      initialState({ ...withGoal(), profile: { height: 70, weight: 175, age: 21, sex: 'Male' } }),
+      { type: 'T21' },
+      { type: 'T72' },
+    );
+  const lighter = { height: 70, weight: 160, age: 21, sex: 'Male' };
+
+  it('T72: Edit your details opens About You from Daily Goal', () => {
+    expect(details().ui.screen).toBe('S2');
+  });
+
+  it('T73: Save stores the new details and returns to Daily Goal, not Home', () => {
+    const s = run(details(), { type: 'T73', profile: lighter });
+    expect(s.ui.screen).toBe('S3');
+    expect(s.data.profile).toEqual(lighter);
+    expect(s.data.goal).toEqual(GOAL); // the goal itself only changes when it is saved
+    expect(run(s, { type: 'T14b' }).ui.screen).toBe('S4'); // and Back still goes Home
+  });
+
+  it('T73: a preset the user picked follows the new details', () => {
+    const picked = run(
+      initialState({ ...withGoal(), profile: { height: 70, weight: 175, age: 21, sex: 'Male' } }),
+      { type: 'T21' },
+      { type: 'T9', preset: 'Maintain' },
+    );
+    const before = Number(picked.ui.goalDraft!.calories);
+    const s = run(picked, { type: 'T72' }, { type: 'T73', profile: lighter });
+    expect(s.ui.goalDraft!.preset).toBe('Maintain');
+    expect(Number(s.ui.goalDraft!.calories)).toBeLessThan(before); // 15 lb lighter burns less
+  });
+
+  it('T74: Back returns to Daily Goal and keeps the old details', () => {
+    const s = run(details(), { type: 'T74' });
+    expect(s.ui.screen).toBe('S3');
+    expect(s.data.profile.weight).toBe(175);
+  });
+
+  it('are refused during first-launch setup, where About You is step 1', () => {
+    const setup = initialState(dataWith(), 'S3'); // no goal saved yet
+    expect(appReducer(setup, { type: 'T72' })).toBe(setup);
+    const aboutYou = initialState(dataWith(), 'S2');
+    expect(appReducer(aboutYou, { type: 'T74' })).toBe(aboutYou);
+    expect(appReducer(aboutYou, { type: 'T73', profile: lighter })).toBe(aboutYou);
+  });
+});
+
 describe('Reset all data (T64, replaces Log out)', () => {
   it('erases everything and opens About You', () => {
     const s = run(initialState(withGoal(), 'S4'), { type: 'T64' });

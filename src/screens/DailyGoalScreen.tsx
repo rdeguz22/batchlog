@@ -72,6 +72,18 @@ export function DailyGoalScreen({ state, dispatch }: ScreenProps) {
             </button>
           ))}
         </fieldset>
+        {/* After setup, the only way back to About You: details change (weight, age), and the
+            presets are worked out from them. */}
+        {!inSetup && (
+          <button
+            type="button"
+            className="text-button"
+            data-action="T72"
+            onClick={() => dispatch({ type: 'T72' })}
+          >
+            {suggested ? 'Edit your details' : 'Add your details for a suggested goal'}
+          </button>
+        )}
 
         <div className="field">
           <label htmlFor="calories">Calories (kcal)</label>

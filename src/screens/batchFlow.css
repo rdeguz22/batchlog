@@ -39,6 +39,16 @@
   color: var(--danger-ink);
 }
 /* A soft action inside a card: Add ingredients, Show details, Close early. */
+/* Save a container, inside the Container tab: fields stacked like the card around it. */
+.flow-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.flow-form h3 {
+  margin: 0;
+}
+
 .flow .flow-link {
   align-self: flex-start;
   gap: 6px;
@@ -265,10 +275,6 @@
 .flow-chips button {
   border-radius: 999px;
   font-weight: 550;
-}
-.flow .flow-day {
-  min-width: 52px;
-  padding: 0 10px;
 }
 
 .flow-list {

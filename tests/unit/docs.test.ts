@@ -54,8 +54,8 @@ const range = (kind: string, last: number) =>
   Array.from({ length: last }, (_, i) => `${kind}${i + 1}`);
 // Every requirement ID in the Requirements Specification, Part 4.
 const SPECIFIED = [...range('F', 59), ...range('D', 8), ...range('I', 13), ...range('C', 5)];
-// Removed with login (Changelog.md).
-const REMOVED = ['F1', 'F2', 'F3', 'F4', 'F5', 'F22', 'D8'];
+// Removed with login, and F38 with weekday picking (Changelog.md).
+const REMOVED = ['F1', 'F2', 'F3', 'F4', 'F5', 'F22', 'D8', 'F38'];
 // Checked by hand, with steps in Testing.md: C1 needs the production build served offline,
 // C3's Firefox check and C5's fresh clone happen outside the test runner.
 const BY_HAND = ['C1', 'C3', 'C5'];

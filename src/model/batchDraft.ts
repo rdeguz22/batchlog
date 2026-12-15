@@ -5,7 +5,7 @@ import type { HomeBatchDraft } from './HomeData';
 import { batchTotals, cookedWeight } from './nutrition';
 import { fromDateKey, mealDates } from './schedule';
 import type { Batch, Food, Ingredient } from './types';
-import { validateSchedule, validateWeigh, type ValidationResult } from './validate';
+import { validateWeigh, type ValidationResult } from './validate';
 
 // The S5 fields come from Home (T18, T20); S7 adds the weigh and schedule fields (T29).
 export interface BatchDraft extends HomeBatchDraft {
@@ -13,13 +13,11 @@ export interface BatchDraft extends HomeBatchDraft {
   potIndex?: number; // index into POTS, or OTHER_POT
   customPot?: number; // container weight when potIndex is OTHER_POT
   startDate?: string; // local date key
-  mealDays?: number[]; // 0 = Sunday ... 6 = Saturday
 }
 
 export const OTHER_POT = -1;
 export const DAYS_RANGE = { min: 1, max: 14 };
 export const MEALS_RANGE = { min: 1, max: 6 };
-export const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
 
 const clamp = (n: number, r: { min: number; max: number }) =>
   Math.min(r.max, Math.max(r.min, Math.round(n)));
@@ -84,6 +82,22 @@ export function addIngredient(
   return { ok: true, draft: { ...draft, ingredients }, added };
 }
 
+// T75: set the grams of a food already in the batch, replacing the old amount (Add would add
+// to it). Removing it is ✕ (T63), so 0 g is refused like any other missing weight.
+export function setIngredientGrams(
+  draft: BatchDraft,
+  item: Ingredient,
+): { ok: true; draft: BatchDraft; added: Ingredient } | Extract<ValidationResult, { ok: false }> {
+  if (!Number.isFinite(item.grams) || Math.round(item.grams) <= 0) {
+    return { ok: false, field: 'grams', message: 'Enter a weight in grams first.' };
+  }
+  const added = { ...item, grams: Math.round(item.grams) };
+  const ingredients = draft.ingredients.map((x) =>
+    x.food === added.food && x.state === added.state ? { ...x, grams: added.grams } : x,
+  );
+  return { ok: true, draft: { ...draft, ingredients }, added };
+}
+
 // D7: remember the last amount used for each food.
 export function rememberAmounts(
   last: Record<string, number>,
@@ -96,7 +110,7 @@ export function rememberAmounts(
 
 // ---------- S7 Weigh & Schedule ----------
 
-// T29: Weigh & Schedule opens with the large pot, today, and every day selected.
+// T29: Weigh & Schedule opens with the large pot and today as the start date.
 export function withWeighDefaults(draft: BatchDraft, today: string): BatchDraft {
   return {
     ...draft,
@@ -104,7 +118,6 @@ export function withWeighDefaults(draft: BatchDraft, today: string): BatchDraft 
     potIndex: draft.potIndex ?? 0,
     customPot: draft.customPot ?? NaN,
     startDate: draft.startDate ?? today,
-    mealDays: draft.mealDays ?? ALL_DAYS,
   };
 }
 
@@ -114,13 +127,6 @@ export function updateWeigh(
   patch: Partial<Pick<BatchDraft, 'scaleReading' | 'potIndex' | 'customPot' | 'startDate'>>,
 ): BatchDraft {
   return { ...draft, ...patch };
-}
-
-// T39: turn one weekday on or off.
-export function toggleMealDay(draft: BatchDraft, day: number): BatchDraft {
-  const days = draft.mealDays ?? ALL_DAYS;
-  const mealDays = days.includes(day) ? days.filter((d) => d !== day) : [...days, day].sort();
-  return { ...draft, mealDays };
 }
 
 export function draftPotWeight(draft: BatchDraft): number {
@@ -139,13 +145,13 @@ export function draftCookedWeight(draft: BatchDraft): number {
   return cookedWeight(draft.scaleReading ?? NaN, draftPotWeight(draft));
 }
 
-// F37: the days the user will eat from it.
+// F37: the days the user will eat from it, one a day from the start date.
 export function draftMealDates(draft: BatchDraft): Date[] {
   if (!draft.startDate) return [];
-  return mealDates(fromDateKey(draft.startDate), draft.days, draft.mealDays ?? ALL_DAYS);
+  return mealDates(fromDateKey(draft.startDate), draft.days);
 }
 
-// F36, F38: why Save batch is greyed out, or '' when it can be used.
+// F36: why Save batch is greyed out, or '' when it can be used.
 export function saveReason(draft: BatchDraft): string {
   const reading = draft.scaleReading ?? NaN;
   const pot = draftPotWeight(draft);
@@ -154,8 +160,6 @@ export function saveReason(draft: BatchDraft): string {
   const weigh = validateWeigh(reading, pot);
   if (!weigh.ok) return weigh.message;
   if (!draft.startDate) return 'Pick a start date.';
-  const schedule = validateSchedule(draft.mealDays ?? ALL_DAYS);
-  if (!schedule.ok) return schedule.message;
   return nextReason(draft);
 }
 
@@ -176,7 +180,6 @@ export function createBatch(
     cookedWeight: draftCookedWeight(draft),
     totals: batchTotals(draft.ingredients, foods),
     startDate: draft.startDate ?? today,
-    mealDays: [...(draft.mealDays ?? ALL_DAYS)],
     createdDate: today,
     closed: false,
     closedDate: null,

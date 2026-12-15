@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { ErrorMessage } from '../components/ErrorMessage';
-import { fmt, longDate, oneDecimal, toNumber } from '../components/format';
+import { fmt, longDate, oneDecimal, shortDate, toNumber } from '../components/format';
 import { Gauge } from '../components/Gauge';
 import { Icon } from '../components/Icon';
 import { TopBar } from '../components/TopBar';
@@ -16,6 +16,7 @@ import {
   portionValues,
   suggestedPortion,
 } from '../model/nutrition';
+import { plannedEnd } from '../model/schedule';
 import type { Batch, Container, LogEntry } from '../model/types';
 import type { Action } from '../state/appReducer';
 import type { ScreenProps } from './types';
@@ -62,13 +63,24 @@ export function BatchScreen({ state, dispatch }: ScreenProps) {
   const pct = percentLeft(batch, data.log);
   const low = pct <= 10;
   const last = data.log.find((e) => e.id === ui.lastLoggedId);
+  const end = plannedEnd(batch);
   const finished = allLogged(batch, data.log) && !keepOpen;
 
   return (
     <main className="flow">
       <TopBar
         title={batch.name}
-        subtitle={`Made ${longDate(batch.createdDate)}, ${fmt(batch.cookedWeight)} g cooked`}
+        subtitle={
+          <>
+            Made {longDate(batch.createdDate)}, {fmt(batch.cookedWeight)} g cooked
+            {end && (
+              <>
+                <br />
+                Planned through {shortDate(end)}
+              </>
+            )}
+          </>
+        }
         left={
           <button
             type="button"
@@ -136,16 +148,11 @@ export function BatchScreen({ state, dispatch }: ScreenProps) {
           containers={data.containers}
           selectedContainer={ui.selectedContainer}
           error={ui.errors.portion}
+          containerError={ui.errors.container}
+          notice={ui.notice}
           dispatch={dispatch}
         />
       )}
-
-      <ContainerCard
-        key={`containers-${data.containers.length}`}
-        error={ui.errors.container}
-        notice={ui.notice}
-        dispatch={dispatch}
-      />
 
       {!finished && <CloseSection batch={batch} log={data.log} low={low} dispatch={dispatch} />}
 
@@ -190,6 +197,8 @@ function LogPortionCard({
   containers,
   selectedContainer,
   error,
+  containerError,
+  notice,
   dispatch,
 }: {
   batch: Batch;
@@ -199,10 +208,21 @@ function LogPortionCard({
   containers: Container[];
   selectedContainer: string | null;
   error?: string;
+  containerError?: string;
+  notice: string | null;
   dispatch: (a: Action) => void;
 }) {
   const [grams, setGrams] = useState('');
   const [leftNow, setLeftNow] = useState('');
+  // F48: saving a container lives in the Container tab. With none saved, the form is all the
+  // tab shows; afterwards it's behind "Save another container", and closes once one is saved.
+  const [adding, setAdding] = useState(false);
+  const [saved, setSaved] = useState(containers.length);
+  if (containers.length !== saved) {
+    setSaved(containers.length);
+    setAdding(false);
+  }
+  const saving = tab === 'container' && (containers.length === 0 || adding);
   const method = LOG_METHODS.find((m) => m.id === tab)!;
   const suggestion = suggestedPortion(batch, log);
   const container = containers.find((c) => c.name === selectedContainer);
@@ -225,33 +245,59 @@ function LogPortionCard({
     });
 
   let body;
-  if (tab === 'container') {
-    body =
-      containers.length === 0 ? (
-        <p className="flow-muted">No containers yet. Save one below.</p>
-      ) : (
-        <>
-          <div className="flow-chips" role="group" aria-label="Saved containers">
-            {containers.map((c) => (
-              <button
-                key={c.name}
-                type="button"
-                data-action="T43"
-                aria-pressed={c.name === selectedContainer}
-                className={c.name === selectedContainer ? 'on' : undefined}
-                onClick={() => dispatch({ type: 'T43', tab: 'container', container: c.name })}
-              >
-                {c.name}, {fmt(capacity(c))} g
-              </button>
-            ))}
-          </div>
-          <p className="flow-muted" aria-live="polite">
-            {container
-              ? `A full ${container.name} holds ${fmt(capacity(container))} g: ${values(capacity(container))}.`
-              : 'Pick the container you filled.'}
+  if (saving) {
+    body = (
+      <>
+        <ContainerForm error={containerError} dispatch={dispatch} />
+        {containers.length > 0 && (
+          <button
+            type="button"
+            className="flow-link"
+            data-action="container-cancel"
+            onClick={() => setAdding(false)}
+          >
+            Cancel
+          </button>
+        )}
+      </>
+    );
+  } else if (tab === 'container') {
+    body = (
+      <>
+        <div className="flow-chips" role="group" aria-label="Saved containers">
+          {containers.map((c) => (
+            <button
+              key={c.name}
+              type="button"
+              data-action="T43"
+              aria-pressed={c.name === selectedContainer}
+              className={c.name === selectedContainer ? 'on' : undefined}
+              onClick={() => dispatch({ type: 'T43', tab: 'container', container: c.name })}
+            >
+              {c.name}, {fmt(capacity(c))} g
+            </button>
+          ))}
+        </div>
+        <p className="flow-muted" aria-live="polite">
+          {container
+            ? `A full ${container.name} holds ${fmt(capacity(container))} g: ${values(capacity(container))}.`
+            : 'Pick the container you filled.'}
+        </p>
+        {notice && (
+          <p className="flow-ok" role="status">
+            {notice}
           </p>
-        </>
-      );
+        )}
+        <button
+          type="button"
+          className="text-button"
+          data-action="container-new"
+          onClick={() => setAdding(true)}
+        >
+          <Icon name="plus" size={16} /> Save another container
+        </button>
+      </>
+    );
   } else if (tab === 'weighRest') {
     const now = toNumber(leftNow);
     const eaten = left - now;
@@ -335,39 +381,37 @@ function LogPortionCard({
           </button>
         ))}
       </div>
-      <p className="flow-note">{method.helper}</p>
+      <p className="flow-note">
+        {saving
+          ? 'Weigh a container empty, then full of this batch. Next time, log it without the scale.'
+          : method.helper}
+      </p>
       {body}
-      <ErrorMessage message={error} />
-      <button type="button" className="flow-primary" data-action="T44" onClick={logIt}>
-        Log portion
-      </button>
+      {!saving && (
+        <>
+          <ErrorMessage message={error} />
+          <button type="button" className="flow-primary" data-action="T44" onClick={logIt}>
+            Log portion
+          </button>
+        </>
+      )}
     </section>
   );
 }
 
-// F48: weigh a container empty and full once, then log it without the scale.
-function ContainerCard({
-  error,
-  notice,
-  dispatch,
-}: {
-  error?: string;
-  notice: string | null;
-  dispatch: (a: Action) => void;
-}) {
+// F48: weigh a container empty and full once, then log it without the scale. Shown inside the
+// Container tab; a successful save adds the container, selects it, and closes the form.
+function ContainerForm({ error, dispatch }: { error?: string; dispatch: (a: Action) => void }) {
   const [name, setName] = useState('');
   const [empty, setEmpty] = useState('');
   const [full, setFull] = useState('');
   const holds = toNumber(full) - toNumber(empty);
 
   return (
-    <section className="flow-card" aria-labelledby="container-title">
-      <h2 id="container-title" className="flow-card-title">
+    <div className="flow-form" role="group" aria-labelledby="container-title">
+      <h3 id="container-title" className="flow-label">
         Save a container
-      </h2>
-      <p className="flow-muted">
-        Weigh a container empty and full of this batch. Next time, log it without the scale.
-      </p>
+      </h3>
       <label className="flow-field">
         <span className="flow-label">Name</span>
         <input
@@ -417,12 +461,7 @@ function ContainerCard({
         </button>
       </div>
       <ErrorMessage message={error} />
-      {notice && (
-        <p className="flow-ok" role="status">
-          {notice}
-        </p>
-      )}
-    </section>
+    </div>
   );
 }
 

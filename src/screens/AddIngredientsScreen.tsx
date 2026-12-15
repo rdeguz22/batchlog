@@ -22,7 +22,8 @@ const TABS: [Tab, IconName, string][] = [
 ];
 
 // S6 Add Ingredients (F28–F34, D7). Tapping a food opens a grams row; Add (T33) puts it in
-// the batch tray right away, ✕ on a chip (T63) takes it out, and Done (T35) returns to S5.
+// the batch tray right away, Update (T75) changes the grams of a food already there, ✕ on a
+// chip (T63) takes it out, and Done (T35) returns to S5.
 export function AddIngredientsScreen({ state, dispatch }: ScreenProps) {
   const [tab, setTab] = useState<Tab>('search');
   const [open, setOpen] = useState<string | null>(null); // food whose grams row is showing
@@ -47,21 +48,27 @@ export function AddIngredientsScreen({ state, dispatch }: ScreenProps) {
     setSavedFoods(customFoods.length);
     setTab('search');
   }
-  // Close the grams row once its food has been added, keeping focus on that food.
+  // Close the grams row once its food has been added or changed, keeping focus on that food.
   const restoreFocus = useRestoreFocus();
-  const [addedGrams, setAddedGrams] = useState(0);
-  const inBatch = items.reduce((sum, i) => sum + i.grams, 0);
-  if (inBatch !== addedGrams) {
-    setAddedGrams(inBatch);
-    if (inBatch > addedGrams) {
-      if (open) restoreFocus(open);
+  const [shown, setShown] = useState(items);
+  if (items !== shown) {
+    setShown(items);
+    if (open && items.length >= shown.length) {
+      restoreFocus(open);
       setOpen(null);
     }
   }
 
   const stateOf = (food: Food) => states[food.name] ?? defaultState(food);
+  const inBatchOf = (food: Food) =>
+    items.find((i) => i.food === food.name && i.state === stateOf(food))?.grams;
   const add = (food: Food, grams: number) =>
-    dispatch({ type: 'T33', food: food.name, state: stateOf(food), grams });
+    dispatch({
+      type: inBatchOf(food) ? 'T75' : 'T33',
+      food: food.name,
+      state: stateOf(food),
+      grams,
+    });
 
   return (
     <main className="flow ai">
@@ -152,10 +159,15 @@ export function AddIngredientsScreen({ state, dispatch }: ScreenProps) {
                 source={customFoods.includes(food) ? 'Label' : 'USDA'}
                 foodState={stateOf(food)}
                 lastAmount={lastAmounts[food.name]}
+                inBatch={inBatchOf(food)}
                 isOpen={open === food.name}
                 error={open === food.name ? errors.grams : undefined}
-                action="T33"
-                hint="Weigh it before it goes in the pot."
+                action={inBatchOf(food) ? 'T75' : 'T33'}
+                hint={
+                  inBatchOf(food)
+                    ? 'Already in this batch. Type the new amount.'
+                    : 'Weigh it before it goes in the pot.'
+                }
                 onToggle={() => setOpen(open === food.name ? null : food.name)}
                 onState={(s) => {
                   setStates({ ...states, [food.name]: s });

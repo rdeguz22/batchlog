@@ -105,7 +105,7 @@ Requirements not listed here were built exactly as written; the list is at the e
 
 **Revised:** As before, with the week defined as Monday to Sunday, plus a column per day against the daily goal line. Tapping or focusing a day reads out its total, and "Show as table" lists every day.
 
-**Reason:** "This week" needed a definition; Monday-first matches the day picker on Weigh & Schedule. The per-day columns show at a glance which days went over, and the table keeps every value available without reading the chart (accessibility).
+**Reason:** "This week" needed a definition; Monday-first matches a calendar's work week. The per-day columns show at a glance which days went over, and the table keeps every value available without reading the chart (accessibility).
 
 ## F56, T65–T67, Undo for removals — 2026-12-13
 
@@ -207,6 +207,80 @@ Requirements not listed here were built exactly as written; the list is at the e
 
 **Reason:** What we found while testing: About You asked for height, weight and sex, but nothing used the answers, so every user saw the same Daily Goal screen. We first added a separate suggestion card with a "Use" button, then folded the suggestion into the presets. That leaves one fewer control on the screen, and the preset users already tap becomes personal.
 
+## F37, F38, D2, picking which days you'll eat — 2026-12-14
+
+**Change:** Removed requirement F38 and the weekday buttons on Weigh & Schedule. Revised requirements F37 and D2. Added "Planned through …" on Home, the Batch screen and Summary.
+
+**Original:**
+
+- F37: "When the user picks a start date and the days they will eat from the batch, the end date and the list of meal dates update, skipping days that are off."
+- F38: "When all seven days are turned off, 'Pick at least one day' appears and Save batch is disabled."
+- D2 listed "meal days" among a batch's saved fields.
+
+**Revised:**
+
+- **F37:** you pick only the start date. The batch runs one day after another from it (a 3-day batch from Monday is Monday to Wednesday), and Weigh & Schedule lists those dates and the end date.
+- **Planned through:** after saving, the end date ("Planned through Wed, Dec 16") shows on the batch's Home card, on the Batch screen and on its Summary row.
+- **F38 and D2:** F38 is gone, and batches no longer save meal days.
+
+**Reason:**
+
+- **Confusing in testing.** In team testing, the seven weekday buttons confused users. A 3-day batch showed all seven days switched on, which read as "I'll eat this on 7 days".
+- **Two fixes didn't help.** We tried two alternatives: an outlined "on but not needed" state, and capping the picks at the number of days. Both added rules to explain, for a choice most batches don't need.
+- **No use after saving.** The picked days had no effect once the batch was saved. Nothing used them, and logging works on any day.
+- **What's left.** Removing them leaves one clear choice, the start date. That's enough to show when a batch should be finished, which is now visible everywhere the batch appears.
+- **Skipping a day is simple.** If you skip a day, you just don't log that day.
+
+## T72–T74, editing your details after setup — 2026-12-14
+
+**Change:** Added new requirement: editing height, weight, age and sex after setup. Added transitions T72 (Daily Goal → About You), T73 (save details, back to Daily Goal) and T74 (Back to Daily Goal without saving).
+
+**Revised:**
+
+- **The link:** when you edit a saved goal, Daily Goal shows **Edit your details**, or **Add your details for a suggested goal** if you skipped them during setup.
+- **The screen:** About You opens as **Your details**, filled in with what you saved. It has no step count and no Skip, just **Save**.
+- **Save:** returns to Daily Goal, and the presets update straight away from the new details. A preset you had already picked keeps its name and takes its new calories.
+- **Back:** the on-screen arrow or the phone's Back gesture returns without saving.
+- **First-time setup:** unchanged. These arrows are refused during setup, where About You is step 1.
+
+**Reason:**
+
+- **The gap:** after setup, nothing led back to About You. The only way to change your details was Reset all data, which also erases every batch and log entry. The specification has no requirement for editing details later.
+- **Why it matters now:** since About You sets the presets (F6, above), stale details give stale suggestions. Someone who loses 15 lb over a semester would keep seeing a Maintain goal for their old weight.
+- **Why from Daily Goal:** the details only affect the goal, so the link sits where that effect is visible, rather than in a settings page.
+
+## T75, changing an ingredient's amount — 2026-12-14
+
+**Change:** Added new requirement: changing the grams of an ingredient already in the batch. Added transition T75 (Add Ingredients).
+
+**Original:** Not in the specification. With F30–F32 as built, adding a food that was already in the batch added to its amount (500 g, then 300 g, made 800 g).
+
+**Revised:**
+
+- On Add Ingredients, a food that's already in the batch shows **"✓ 500 g"** in place of the **+** or **"+ 500 g"** button, so it's clear it's in the batch.
+- Tapping it opens the grams field filled in with that amount and already selected, so typing replaces it. **Update** sets the new amount instead of adding to it.
+- An empty field or 0 g is refused with the same error as Add; ✕ on the tray chip is how to take a food out.
+
+**Reason:** Found in team testing. After adding a food, there was no way to correct its amount. Typing it again doubled it, and the only fix was ✕ and adding it again, which nobody would guess. Weighing mistakes are common, since ingredients are weighed one by one in the kitchen. Correcting one should be one tap on the food, which also means the row tells you what's already in the pot.
+
+## F48, saving a container inside the Container tab — 2026-12-14
+
+**Change:** Revised where requirement F48 appears on the Batch screen. What it does is unchanged.
+
+**Original:** "When the user saves a container with a name, empty weight above 0, and full weight above empty, it is saved, added to the Container tab, selected, and confirmed." As built, Save a container was its own card below Log a portion.
+
+**Revised:**
+
+- **No container saved yet:** the Container tab shows the Save a container form, and Log portion is hidden there, since there's nothing to log with yet.
+- **After a save:** the new container is selected and confirmed, and Log portion appears. **Save another container** reopens the form, and **Cancel** closes it.
+- **Card removed:** the separate card is gone.
+
+**Reason:**
+
+- **Wrong order.** In team testing, the separate card read in the wrong order: you have to save a container before you can log with one, but the form came after the logging card. Its own "No containers yet. Save one below." line pointed users down the page.
+- **Why not just move the card up.** Moving it above Log a portion would have pushed the everyday action down for a form used once.
+- **What we built.** Putting the form where it's needed keeps logging at the top, and makes setting up a container the first step of logging with one.
+
 ## Requirements built as specified
 
-Every other requirement in the specification was built as written: F7–F13, F15–F20, F23–F29, F31, F33, F35–F48, F50–F53, F57, F58, D1 (less the account, see Login), D2–D7, I1, I3–I10, I12, I13 and C1–C3. [Testing.md](Testing.md) maps each one to its tests, and `tests/unit/docs.test.ts` fails if any requirement in the specification loses its named test.
+Every other requirement in the specification was built as written: F7–F13, F15–F20, F23–F29, F31, F33, F35, F36, F39–F48, F50–F53, F57, F58, D1 (less the account, see Login), D3–D7, I1, I3–I10, I12, I13 and C1–C3. [Testing.md](Testing.md) maps each one to its tests, and `tests/unit/docs.test.ts` fails if any requirement in the specification loses its named test.

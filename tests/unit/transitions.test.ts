@@ -17,9 +17,23 @@ describe('transition table matches Figure 1', () => {
     expect(ids).toContain('T29b');
   });
 
-  it('adds T62–T71 for the changes recorded in Changelog.md', () => {
+  it('adds T62–T74 for the changes recorded in Changelog.md', () => {
     const ids = TRANSITIONS.map((t) => t.id);
-    for (const id of ['T62', 'T63', 'T64', 'T65', 'T66', 'T67', 'T68', 'T69', 'T70', 'T71'])
+    for (const id of [
+      'T62',
+      'T63',
+      'T64',
+      'T65',
+      'T66',
+      'T67',
+      'T68',
+      'T69',
+      'T70',
+      'T71',
+      'T72',
+      'T73',
+      'T74',
+    ])
       expect(ids).toContain(id);
   });
 

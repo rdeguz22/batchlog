@@ -8,7 +8,7 @@ export function TopBar({
   left,
 }: {
   title: string;
-  subtitle?: string;
+  subtitle?: ReactNode;
   left?: ReactNode;
 }) {
   return (

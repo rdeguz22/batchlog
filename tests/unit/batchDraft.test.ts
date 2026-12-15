@@ -11,8 +11,9 @@ import {
   rememberAmounts,
   removeIngredient,
   saveReason,
-  toggleMealDay,
+  setIngredientGrams,
   updateBasics,
+  updateWeigh,
   withWeighDefaults,
   type BatchDraft,
 } from '../../src/model/batchDraft';
@@ -84,6 +85,37 @@ describe('F26 Next needs a name and an ingredient', () => {
   });
 });
 
+describe('T75 changing an ingredient’s grams', () => {
+  it('replaces the amount instead of adding to it', () => {
+    const result = setIngredientGrams(readyDraft(), { food: 'Penne', state: 'dry', grams: 300 });
+    expect(result.ok && result.draft.ingredients[0]).toEqual({
+      food: 'Penne',
+      state: 'dry',
+      grams: 300,
+    });
+  });
+
+  it('leaves the other ingredients, and their order, alone', () => {
+    const result = setIngredientGrams(readyDraft(), { food: 'Penne', state: 'dry', grams: 300 });
+    expect(result.ok && result.draft.ingredients.map((i) => i.food)).toEqual([
+      'Penne',
+      'Chicken breast',
+    ]);
+    expect(result.ok && result.draft.ingredients[1].grams).toBe(1000);
+  });
+
+  it('refuses 0 g or a blank amount; ✕ is how to take a food out', () => {
+    for (const grams of [0, NaN]) {
+      expect(
+        setIngredientGrams(readyDraft(), { food: 'Penne', state: 'dry', grams }),
+      ).toMatchObject({
+        ok: false,
+        message: 'Enter a weight in grams first.',
+      });
+    }
+  });
+});
+
 describe('F30–F32 adding an ingredient', () => {
   it('T33: addIngredient() puts the food in the batch with whole grams', () => {
     const result = addIngredient(emptyDraft(), { food: 'Penne', state: 'cooked', grams: 500.4 });
@@ -142,7 +174,7 @@ describe('F33 nutrition label form', () => {
   });
 });
 
-describe('F35–F38 weigh and schedule', () => {
+describe('F35–F37 weigh and schedule', () => {
   it('F35: cooked weight is the reading minus the chosen pot', () => {
     expect(POTS[0]).toEqual({ name: 'Large pot', grams: 1850 });
     expect(draftCookedWeight(readyDraft())).toBe(2150);
@@ -162,18 +194,19 @@ describe('F35–F38 weigh and schedule', () => {
     );
   });
 
-  it('F37: Fri Nov 13, 5 days, Mon–Fri ends Thu Nov 19', () => {
-    const d = readyDraft({ mealDays: [1, 2, 3, 4, 5] });
-    const dates = draftMealDates(d);
+  it('F37: Fri Nov 13, 5 days runs one day after another to Tue Nov 17', () => {
+    const dates = draftMealDates(readyDraft());
     expect(dates).toHaveLength(5);
-    expect(dates[4].toDateString()).toBe('Thu Nov 19 2026');
+    expect(dates[4].toDateString()).toBe('Tue Nov 17 2026');
   });
 
-  it('F38: turning every day off blocks Save batch', () => {
-    let d = readyDraft();
-    for (const day of [0, 1, 2, 3, 4, 5, 6]) d = toggleMealDay(d, day);
-    expect(d.mealDays).toEqual([]);
-    expect(saveReason(d)).toBe('Pick at least one day.');
+  it('F37: a new start date moves the meal dates with it', () => {
+    const d = updateWeigh(readyDraft({ days: 3 }), { startDate: '2026-12-14' }); // a Monday
+    expect(draftMealDates(d).map((x) => x.toDateString())).toEqual([
+      'Mon Dec 14 2026',
+      'Tue Dec 15 2026',
+      'Wed Dec 16 2026',
+    ]);
   });
 
   it('a valid draft can be saved', () => {
@@ -194,7 +227,6 @@ describe('D2 / F40 createBatch', () => {
       'cookedWeight',
       'totals',
       'startDate',
-      'mealDays',
       'createdDate',
       'closed',
       'closedDate',

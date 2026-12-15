@@ -10,7 +10,7 @@ import {
   removeIngredient,
   restoreIngredient,
   saveReason,
-  toggleMealDay,
+  setIngredientGrams,
   updateBasics,
   updateWeigh,
   withWeighDefaults,
@@ -81,7 +81,7 @@ export interface AppState {
 
 // Every action is named after its transition in Figure 1.
 export type Action =
-  | { type: 'T6'; profile: Profile }
+  | { type: 'T6' | 'T73'; profile: Profile }
   | { type: 'T9'; preset: PresetName }
   | { type: 'T10'; value: string }
   | { type: 'T11'; field: 'protein' | 'carbs' | 'fat'; value: string }
@@ -89,14 +89,14 @@ export type Action =
   | { type: 'T26'; patch: Partial<Pick<BatchDraft, 'name' | 'days' | 'mealsPerDay'>> }
   | { type: 'T28'; index: number }
   | { type: 'T29'; today: string }
-  | { type: 'T33'; food: string; state: FoodState; grams: number }
+  | { type: 'T33' | 'T75'; food: string; state: FoodState; grams: number }
   | { type: 'T63'; index: number }
   | { type: 'T36'; label: LabelForm }
   | {
       type: 'T38';
       patch: Partial<Pick<BatchDraft, 'scaleReading' | 'potIndex' | 'customPot'>>;
     }
-  | { type: 'T39'; startDate?: string; toggleDay?: number }
+  | { type: 'T39'; startDate: string }
   | { type: 'T41'; id: string; today: string }
   | { type: 'T43'; tab: LogTab; container?: string }
   | {
@@ -250,6 +250,26 @@ function reduce(state: AppState, action: Action): AppState {
       return { data: { ...state.data, profile }, ui: navigate(state.ui, t.id, t.to) };
     }
 
+    case 'T72':
+    case 'T74':
+      // Your details, opened from Daily Goal once setup is done. During setup About You is the
+      // first step instead, reached with Back (T14), so these arrows are refused there.
+      if (state.data.goal === null) return state;
+      return { ...state, ui: navigate(state.ui, t.id, t.to) };
+
+    case 'T73': {
+      // Save new details and return to Daily Goal, whose presets are worked out from them (F6).
+      // A preset the user had picked is re-applied, so its calories follow the new details.
+      if (state.data.goal === null) return state;
+      const { profile } = action as Extract<Action, { type: 'T73' }>;
+      const d = state.ui.goalDraft;
+      const goalDraft = d?.preset ? pickPreset(d.preset, presetsFor(profile)[d.preset]) : d;
+      return {
+        data: { ...state.data, profile },
+        ui: { ...navigate(state.ui, t.id, t.to), goalDraft },
+      };
+    }
+
     case 'T7':
       // F7: Skip saves nothing.
       return { data: { ...state.data, profile: {} }, ui: navigate(state.ui, t.id, t.to) };
@@ -381,12 +401,15 @@ function reduce(state: AppState, action: Action): AppState {
     }
 
     // ---------- S6 Add Ingredients ----------
-    case 'T33': {
-      // Add one food with its grams; it goes in the batch tray straight away.
+    case 'T33':
+    case 'T75': {
+      // T33 adds one food with its grams; it goes in the batch tray straight away.
+      // T75 changes the grams of a food already in the batch instead of adding to them.
       const d = state.ui.batchDraft;
       if (!d) return state;
-      const a = action as Extract<Action, { type: 'T33' }>;
-      const result = addIngredient(d, { food: a.food, state: a.state, grams: a.grams });
+      const a = action as Extract<Action, { type: 'T33' | 'T75' }>;
+      const item = { food: a.food, state: a.state, grams: a.grams };
+      const result = a.type === 'T75' ? setIngredientGrams(d, item) : addIngredient(d, item);
       if (!result.ok) return stay(state, result.field, result.message);
       return {
         data: {
@@ -435,11 +458,8 @@ function reduce(state: AppState, action: Action): AppState {
     case 'T39': {
       const d = state.ui.batchDraft;
       if (!d) return state;
-      const a = action as Extract<Action, { type: 'T39' }>;
-      let next = d;
-      if (a.startDate !== undefined) next = updateWeigh(next, { startDate: a.startDate });
-      if (a.toggleDay !== undefined) next = toggleMealDay(next, a.toggleDay);
-      return withDraft(state, next);
+      const { startDate } = action as Extract<Action, { type: 'T39' }>;
+      return withDraft(state, updateWeigh(d, { startDate }));
     }
 
     case 'T41': {

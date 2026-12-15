@@ -70,7 +70,7 @@ export const TRANSITIONS: Transition[] = [
   T('T36', 'S6', 'S6', 'save label food [error]'),
   T('T37', 'S6', 'S5', 'back'),
   T('T38', 'S7', 'S7', 'enter scale reading / pot [error]'),
-  T('T39', 'S7', 'S7', 'pick start date / meal days [error]'),
+  T('T39', 'S7', 'S7', 'pick start date'),
   T('T40', 'S7', 'S7', 'toggle details'),
   T('T41', 'S7', 'S8', 'save batch'),
   T('T42', 'S7', 'S5', 'back'),
@@ -103,6 +103,10 @@ export const TRANSITIONS: Transition[] = [
   T('T69', 'S11', 'S11', 'redo remove item'),
   T('T70', 'S5', 'S5', 'redo remove ingredient'),
   T('T71', 'S6', 'S6', 'redo remove ingredient from tray'),
+  T('T72', 'S3', 'S2', 'edit your details'),
+  T('T73', 'S2', PREVIOUS, 'save details'),
+  T('T74', 'S2', PREVIOUS, 'back (editing details)'),
+  T('T75', 'S6', 'S6', 'change an ingredient’s grams'),
 ];
 
 export function findTransition(from: ScreenId, id: string): Transition | undefined {

@@ -5,12 +5,14 @@ import type { Profile } from '../model/types';
 import type { ScreenProps } from './types';
 
 // S2 About You (F6, F7, I10). First screen on first launch; there is no account.
-// The inputs are local state: nothing is saved until Save & next (T6).
+// Once setup is done it doubles as "Your details", opened from Daily Goal (T72): Save (T73) and
+// Back (T74) both return there. The inputs are local state: nothing is saved until a Save.
 const optional = (s: string) => (s.trim() === '' ? undefined : Number(s));
 const SEXES = ['Female', 'Male', 'Prefer not to say'];
 
 export function AboutYouScreen({ state, dispatch }: ScreenProps) {
   const saved = state.data.profile; // F8: coming back here shows what was saved
+  const editing = state.data.goal !== null; // setup is done: this is "Your details"
   const [height, setHeight] = useState(saved.height?.toString() ?? '');
   const [weight, setWeight] = useState(saved.weight?.toString() ?? '');
   const [age, setAge] = useState(saved.age?.toString() ?? '');
@@ -24,26 +26,40 @@ export function AboutYouScreen({ state, dispatch }: ScreenProps) {
       age: optional(age),
       sex: sex || undefined,
     };
-    dispatch({ type: 'T6', profile });
+    dispatch({ type: editing ? 'T73' : 'T6', profile });
   }
 
   return (
     <main className="setup">
       <header className="setup-top">
-        <p className="brand">
-          <span className="brand-mark">
-            <Icon name="pot" size={20} strokeWidth={2.1} />
-          </span>
-          BatchLog
-        </p>
-        <div className="progress-steps" aria-hidden="true">
-          <span className="done" />
-          <span />
-        </div>
+        {editing ? (
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="Back"
+            data-action="T74"
+            onClick={() => dispatch({ type: 'T74' })}
+          >
+            <Icon name="back" />
+          </button>
+        ) : (
+          <>
+            <p className="brand">
+              <span className="brand-mark">
+                <Icon name="pot" size={20} strokeWidth={2.1} />
+              </span>
+              BatchLog
+            </p>
+            <div className="progress-steps" aria-hidden="true">
+              <span className="done" />
+              <span />
+            </div>
+          </>
+        )}
       </header>
       <div className="setup-head">
-        <p className="step">Step 1 of 2 · Optional</p>
-        <Header title="About You" />
+        {!editing && <p className="step">Step 1 of 2 · Optional</p>}
+        <Header title={editing ? 'Your details' : 'About You'} />
         <p className="muted">
           No account needed. Everything you enter stays on this device and is only used to suggest a
           goal.
@@ -109,12 +125,20 @@ export function AboutYouScreen({ state, dispatch }: ScreenProps) {
         </fieldset>
 
         <div className="actions">
-          <button type="button" data-action="T7" onClick={() => dispatch({ type: 'T7' })}>
-            Skip
-          </button>
-          <button type="submit" data-action="T6">
-            Save &amp; next
-          </button>
+          {editing ? (
+            <button type="submit" data-action="T73">
+              Save
+            </button>
+          ) : (
+            <>
+              <button type="button" data-action="T7" onClick={() => dispatch({ type: 'T7' })}>
+                Skip
+              </button>
+              <button type="submit" data-action="T6">
+                Save &amp; next
+              </button>
+            </>
+          )}
         </div>
       </form>
     </main>

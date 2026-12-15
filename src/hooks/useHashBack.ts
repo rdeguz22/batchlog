@@ -3,10 +3,11 @@ import type { Action, AppState } from '../state/appReducer';
 import type { ScreenId } from '../state/transitions';
 
 // The on-screen Back (or Done / Got it) transition for each screen. The phone's Back gesture
-// sends the same one. Home, Summary and About You have nothing to go back to, so there Back
+// sends the same one. Home, Summary and About You during setup have nothing to go back to, so there Back
 // leaves the app as usual. New Batch's only way out is Cancel (T30), which throws the draft
 // away, so there an accidental swipe is swallowed instead (STAY).
-const BACK: Partial<Record<ScreenId, (s: AppState) => string>> = {
+const BACK: Partial<Record<ScreenId, (s: AppState) => string | null>> = {
+  S2: (s) => (s.data.goal === null ? null : 'T74'), // first step of setup, or your details
   S3: (s) => (s.data.goal === null ? 'T14' : 'T14b'),
   S6: () => 'T37',
   S7: () => 'T42',

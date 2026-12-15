@@ -13,15 +13,19 @@ export function fromDateKey(key: string): Date {
   return new Date(y, m - 1, d);
 }
 
-// F37: the dates the user will eat from the batch, skipping days that are off.
-// mealDates(Fri Nov 13, 5 days, Mon–Fri) -> Fri 13, Mon 16, Tue 17, Wed 18, Thu 19.
-export function mealDates(start: Date, days: number, mealDays: number[]): Date[] {
-  if (mealDays.length === 0) return [];
-  const out: Date[] = [];
-  const day = new Date(start.getFullYear(), start.getMonth(), start.getDate());
-  while (out.length < days) {
-    if (mealDays.includes(day.getDay())) out.push(new Date(day));
-    day.setDate(day.getDate() + 1);
-  }
-  return out;
+// F37: the dates the user will eat from the batch: one a day, from the start date.
+// mealDates(Fri Nov 13, 5 days) -> Fri 13, Sat 14, Sun 15, Mon 16, Tue 17.
+export function mealDates(start: Date, days: number): Date[] {
+  return Array.from(
+    { length: days },
+    (_, i) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + i),
+  );
+}
+
+// F37: the last day a batch is planned for, shown as "Planned through Wed, Dec 16" on Home,
+// the Batch screen and Summary. Null if the batch has no start date.
+export function plannedEnd(batch: { startDate?: string; days: number }): Date | null {
+  if (!batch.startDate || batch.days < 1) return null;
+  const dates = mealDates(fromDateKey(batch.startDate), batch.days);
+  return dates[dates.length - 1];
 }

@@ -11,12 +11,14 @@ import type { Food, FoodState } from '../model/types';
 // Styles live in AddIngredientsScreen.css under .ai, which both screens use.
 
 // One food: name and raw / cooked / dry on top, values per 100 g below, and a + button.
-// "+ 500 g" adds the amount used last time in one tap (D7).
+// "+ 500 g" adds the amount used last time in one tap (D7). A food already in the batch shows
+// "✓ 500 g" instead; tapping it opens the grams field filled in, to change it (T75).
 export function FoodRow({
   food,
   source,
   foodState,
   lastAmount,
+  inBatch,
   isOpen,
   error,
   action,
@@ -29,6 +31,7 @@ export function FoodRow({
   source: string;
   foodState: FoodState;
   lastAmount?: number;
+  inBatch?: number; // grams of this food (in this state) already in the batch
   isOpen: boolean;
   error?: string;
   action: string; // the transition an Add sends: T33 on Add Ingredients, T58 on Log Other Food
@@ -78,7 +81,19 @@ export function FoodRow({
             <span className="ai-src">per 100 g, {source}</span>
           </p>
         </div>
-        {lastAmount ? (
+        {inBatch ? (
+          <button
+            type="button"
+            className="ai-sm"
+            data-action="grams-open"
+            aria-label={`Change ${food.name}, ${fmt(inBatch)} g`} // includes the visible "500 g"
+            aria-expanded={isOpen}
+            onClick={onToggle}
+          >
+            {/* ✓, not +: it's already in the batch, and tapping changes the amount. */}
+            <Icon name="check" size={14} /> {fmt(inBatch)} g
+          </button>
+        ) : lastAmount ? (
           <button
             type="button"
             className="ai-sm"
@@ -109,6 +124,7 @@ export function FoodRow({
           error={error}
           action={action}
           hint={hint}
+          initialGrams={inBatch}
           onAdd={onAdd}
         />
       )}
@@ -116,7 +132,8 @@ export function FoodRow({
   );
 }
 
-// The grams row under an open food. It unmounts on close, so the field starts empty each time.
+// The grams row under an open food. It unmounts on close, so the field starts empty each time,
+// or with the amount already in the batch, which Update then replaces.
 function GramsPanel({
   name,
   foodState,
@@ -124,6 +141,7 @@ function GramsPanel({
   error,
   action,
   hint,
+  initialGrams,
   onAdd,
 }: {
   name: string;
@@ -132,9 +150,10 @@ function GramsPanel({
   error?: string;
   action: string;
   hint: string;
+  initialGrams?: number;
   onAdd: (grams: number) => void;
 }) {
-  const [grams, setGrams] = useState('');
+  const [grams, setGrams] = useState(initialGrams ? String(initialGrams) : '');
   const n = toNumber(grams);
   return (
     <form
@@ -152,6 +171,7 @@ function GramsPanel({
           placeholder="450"
           aria-label={`Grams of ${name}`}
           autoFocus
+          onFocus={(e) => e.target.select()} // typing replaces the amount that's there
           value={grams}
           onChange={(e) => setGrams(e.target.value)}
         />
@@ -160,7 +180,7 @@ function GramsPanel({
           {n > 0 && `, ${fmt((kcalPer100 * n) / 100)} kcal`}
         </span>
         <button type="submit" className="ai-sm ai-acc" data-action={action}>
-          Add
+          {initialGrams ? 'Update' : 'Add'}
         </button>
       </div>
       <p className="ai-m">{hint}</p>

@@ -5,7 +5,6 @@ import { Icon } from '../components/Icon';
 import { TopBar } from '../components/TopBar';
 import { useToday } from '../hooks/useToday';
 import {
-  ALL_DAYS,
   draftCookedWeight,
   draftMealDates,
   draftPotName,
@@ -15,13 +14,9 @@ import {
 } from '../model/batchDraft';
 import { allFoods, POTS } from '../model/foodRepository';
 import { batchTotals } from '../model/nutrition';
-import { validateSchedule, validateWeigh } from '../model/validate';
+import { validateWeigh } from '../model/validate';
 import type { ScreenProps } from './types';
 import './batchFlow.css';
-
-// Monday first, as on a calendar.
-const WEEK = [1, 2, 3, 4, 5, 6, 0];
-const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 // S7 Weigh & Schedule (F35–F41). The cooked weight and meal dates update as the user types.
 export function WeighScheduleScreen({ state, dispatch }: ScreenProps) {
@@ -40,8 +35,6 @@ export function WeighScheduleScreen({ state, dispatch }: ScreenProps) {
     Number.isFinite(reading) && reading > 0 && Number.isFinite(pot)
       ? validateWeigh(reading, pot)
       : null;
-  const mealDays = draft.mealDays ?? ALL_DAYS;
-  const scheduleError = validateSchedule(mealDays);
   const dates = draftMealDates(draft);
   const reason = saveReason(draft);
 
@@ -191,38 +184,15 @@ export function WeighScheduleScreen({ state, dispatch }: ScreenProps) {
           onChange={(e) => e.target.value && dispatch({ type: 'T39', startDate: e.target.value })}
         />
       </label>
-      <div className="flow-field" role="group" aria-labelledby="days-label">
-        <span className="flow-label" id="days-label">
-          Days you’ll eat from it
-        </span>
-        <div className="flow-chips">
-          {WEEK.map((d) => (
-            <button
-              key={d}
-              type="button"
-              className={mealDays.includes(d) ? 'flow-day on' : 'flow-day'}
-              data-action="T39"
-              aria-pressed={mealDays.includes(d)}
-              onClick={() => dispatch({ type: 'T39', toggleDay: d })}
-            >
-              {DAY_NAMES[d]}
-            </button>
-          ))}
-        </div>
-      </div>
       <section className="flow-card" aria-live="polite">
-        {!scheduleError.ok ? (
-          <ErrorMessage message={scheduleError.message} />
-        ) : (
-          dates.length > 0 && (
-            <>
-              <p className="flow-muted">
-                You’ll eat from it on {dates.length} day{dates.length === 1 ? '' : 's'}, ending{' '}
-                <strong>{shortDate(dates[dates.length - 1])}</strong>:
-              </p>
-              <p className="flow-muted">{dates.map((d) => shortDate(d)).join(' · ')}</p>
-            </>
-          )
+        {dates.length > 0 && (
+          <>
+            <p className="flow-muted">
+              You’ll eat from it on {dates.length} day{dates.length === 1 ? '' : 's'}, ending{' '}
+              <strong>{shortDate(dates[dates.length - 1])}</strong>:
+            </p>
+            <p className="flow-muted">{dates.map((d) => shortDate(d)).join(' · ')}</p>
+          </>
         )}
       </section>
 

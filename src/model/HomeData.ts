@@ -64,7 +64,6 @@ export function makeHomeDemoBatches(today: string): Batch[] {
     cookedWeight: index === 0 ? 3600 : 2800,
     totals: exampleTotals(example.ingredients),
     startDate: today,
-    mealDays: [0, 1, 2, 3, 4, 5, 6],
     createdDate: today,
     closed: false,
     closedDate: null,

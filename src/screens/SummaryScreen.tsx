@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { BottomNav } from '../components/BottomNav';
-import { fmt, longDate, percentOf } from '../components/format';
+import { fmt, longDate, percentOf, shortDate } from '../components/format';
 import { Gauge } from '../components/Gauge';
 import { Header } from '../components/Header';
 import { Icon } from '../components/Icon';
@@ -9,7 +9,7 @@ import { useToday } from '../hooks/useToday';
 import { LOG_METHODS } from '../model/logMethods';
 import { applyPreset } from '../model/macros';
 import { closedSummary, gramsLeft, percentLeft } from '../model/nutrition';
-import { fromDateKey } from '../model/schedule';
+import { fromDateKey, plannedEnd } from '../model/schedule';
 import { dailyTotals, entriesOn, weeklyTotals, type WeekTotals } from '../model/totals';
 import type { Batch, LogEntry } from '../model/types';
 import type { ScreenProps } from './types';
@@ -167,6 +167,7 @@ function BatchRow({ batch, log, onOpen }: { batch: Batch; log: LogEntry[]; onOpe
   const detail = batch.closed
     ? `Closed ${longDate(batch.closedDate ?? batch.createdDate)} · ${closedSummary(batch, log).percentLogged}% logged`
     : `${fmt(Math.max(0, gramsLeft(batch, log)))} g left · ${Math.round(percentLeft(batch, log))}% left`;
+  const end = batch.closed ? null : plannedEnd(batch);
   return (
     <button
       type="button"
@@ -178,6 +179,7 @@ function BatchRow({ batch, log, onOpen }: { batch: Batch; log: LogEntry[]; onOpe
         <span className="summary-grow">
           <strong>{batch.name}</strong>
           <small>{detail}</small>
+          {end && <small>Planned through {shortDate(end)}</small>}
         </span>
         <span className="summary-view">
           View summary <Icon name="chevronRight" size={16} />

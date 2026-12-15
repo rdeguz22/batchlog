@@ -3,14 +3,14 @@ import { BottomNav } from '../components/BottomNav';
 import { Gauge } from '../components/Gauge';
 import { Header } from '../components/Header';
 import { Icon } from '../components/Icon';
-import { percentOf } from '../components/format';
+import { percentOf, shortDate } from '../components/format';
 import { ProgressBar } from '../components/ProgressBar';
 import { useToday } from '../hooks/useToday';
 import { HOME_EXAMPLES, copyHomeDraft, exampleTotals } from '../model/HomeData';
 import { applyPreset } from '../model/macros';
 import { gramsLeft } from '../model/nutrition';
 import { dailyTotals } from '../model/totals';
-import { fromDateKey } from '../model/schedule';
+import { fromDateKey, plannedEnd } from '../model/schedule';
 import type { ScreenProps } from './types';
 import './HomeScreen.css';
 
@@ -269,6 +269,7 @@ export function HomeScreen({ state, dispatch }: ScreenProps) {
           fridge.map((batch) => {
             const left = gramsLeft(batch, log);
             const remaining = percent(left, batch.cookedWeight);
+            const end = plannedEnd(batch);
             return (
               <button
                 type="button"
@@ -286,6 +287,7 @@ export function HomeScreen({ state, dispatch }: ScreenProps) {
                     <span className="home-muted">
                       {format(left)} g remaining · {Number(remaining.toFixed(1))}% left
                     </span>
+                    {end && <span className="home-muted">Planned through {shortDate(end)}</span>}
                   </span>
                   <Icon name="chevronRight" size={20} className="home-chevron" />
                 </div>

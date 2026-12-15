@@ -38,7 +38,6 @@ export interface Batch {
   cookedWeight: number;
   totals: Per100g; // whole-batch totals, computed when the batch is saved
   startDate: string; // local date key, YYYY-MM-DD
-  mealDays: number[]; // 0 = Sunday ... 6 = Saturday
   createdDate: string;
   closed: boolean;
   closedDate: string | null;

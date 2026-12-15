@@ -13,7 +13,6 @@ export function testBatch(overrides: Partial<Batch> = {}): Batch {
     cookedWeight: 2200,
     totals: { kcal: 2876, protein: 220, carbs: 300, fat: 80 },
     startDate: '2026-11-13',
-    mealDays: [1, 2, 3, 4, 5],
     createdDate: '2026-11-13',
     closed: false,
     closedDate: null,

@@ -171,6 +171,19 @@ describe('S6 Add Ingredients', () => {
     expect(s.ui.batchDraft!.ingredients).toEqual([]);
   });
 
+  it('T75: changing a food already in the tray sets its grams instead of adding to them', () => {
+    const s = run(picking(), { type: 'T75', food: 'Penne', state: 'dry', grams: 300 });
+    expect(s.ui.screen).toBe('S6');
+    expect(s.ui.batchDraft!.ingredients.find((i) => i.food === 'Penne')!.grams).toBe(300);
+    expect(s.ui.batchDraft!.ingredients).toHaveLength(2);
+  });
+
+  it('T75: 0 g keeps the old amount and shows the error', () => {
+    const s = run(picking(), { type: 'T75', food: 'Penne', state: 'dry', grams: 0 });
+    expect(s.ui.batchDraft!.ingredients.find((i) => i.food === 'Penne')!.grams).toBe(500);
+    expect(s.ui.errors.grams).toBe('Enter a weight in grams first.');
+  });
+
   it('T63: ✕ on a tray chip takes that ingredient out', () => {
     const s = run(picking(), { type: 'T63', index: 0 });
     expect(s.ui.screen).toBe('S6');
@@ -240,19 +253,11 @@ describe('S7 Weigh & Schedule', () => {
     const s = run(picking(), { type: 'T35' }, { type: 'T29', today: TODAY });
     expect(s.ui.screen).toBe('S7');
     expect(s.ui.batchDraft).toMatchObject({ potIndex: 0, startDate: TODAY });
-    expect(s.ui.batchDraft!.mealDays).toHaveLength(7);
   });
 
-  it('F37: picking a start date and turning a day off updates the draft', () => {
-    const s = run(
-      weighing(),
-      { type: 'T39', startDate: '2026-11-16' },
-      { type: 'T39', toggleDay: 0 },
-    );
-    expect(s.ui.batchDraft).toMatchObject({
-      startDate: '2026-11-16',
-      mealDays: [1, 2, 3, 4, 5, 6],
-    });
+  it('F37: picking a start date updates the draft', () => {
+    const s = run(weighing(), { type: 'T39', startDate: '2026-11-16' });
+    expect(s.ui.batchDraft).toMatchObject({ startDate: '2026-11-16' });
   });
 
   it('F36: Save batch is refused when the reading is below the pot', () => {

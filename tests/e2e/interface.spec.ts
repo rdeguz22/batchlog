@@ -65,6 +65,12 @@ async function tour(page: Page, check: Check) {
   await page.getByRole('button', { name: 'What are macros?' }).click();
   await check(page, 'Macros Explainer');
   await page.getByRole('button', { name: 'Got it' }).click();
+  await page.locator('[data-action="T21"]').click();
+  await check(page, 'Daily Goal (editing)');
+  await page.locator('[data-action="T72"]').click();
+  await check(page, 'Your details');
+  await page.locator('[data-action="T74"]').click();
+  await page.locator('[data-action="T14b"]').click();
   await page.locator('[data-action="T23"]').click();
   await check(page, 'Summary');
   await page.getByText('Show as table').click();

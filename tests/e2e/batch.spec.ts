@@ -85,6 +85,36 @@ test.describe('creating a batch', () => {
     await expect(page.getByText('g cooked, 2,475 kcal')).toBeVisible();
   });
 
+  test('T75: the amount of a food already added can be changed', async ({ page }) => {
+    await page.locator('[data-action="T18"]').first().click();
+    await page.locator('[data-action="T27"]').click();
+    await addFood(page, 'Penne', '500');
+    await expect(page.getByText('Penne 500 g')).toBeVisible();
+    // The food's row now shows its amount; tapping it opens the field filled in.
+    await page.getByRole('button', { name: 'Change Penne, 500 g' }).click();
+    await expect(page.getByLabel('Grams of Penne')).toHaveValue('500');
+    await page.getByLabel('Grams of Penne').fill('300');
+    await page.getByRole('button', { name: 'Update', exact: true }).click();
+    await expect(page.getByText('Penne 300 g')).toBeVisible(); // replaced, not 800 g
+    await expect(page.getByText('In this batch: 1')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Change Penne, 300 g' })).toBeVisible();
+  });
+
+  test('T75: a food used in an earlier batch can be added in one tap, then changed', async ({
+    page,
+  }) => {
+    await saveBatch(page); // remembers 1,000 g of chicken breast (D7)
+    await page.locator('footer [data-action="T49"]').click();
+    await page.locator('[data-action="T18"]').first().click();
+    await page.locator('[data-action="T27"]').click();
+    await page.getByRole('button', { name: 'Add 1,000 g of Chicken breast' }).click();
+    await expect(page.getByText('Chicken breast 1,000 g')).toBeVisible();
+    await page.getByRole('button', { name: 'Change Chicken breast, 1,000 g' }).click();
+    await page.getByLabel('Grams of Chicken breast').fill('750');
+    await page.getByRole('button', { name: 'Update', exact: true }).click();
+    await expect(page.getByText('Chicken breast 750 g')).toBeVisible();
+  });
+
   test('T33 / T63: Add puts a food in the tray and ✕ takes it out', async ({ page }) => {
     await page.locator('[data-action="T18"]').first().click();
     await page.locator('[data-action="T27"]').click();
@@ -103,7 +133,27 @@ test.describe('creating a batch', () => {
     await expect(page.getByText('No ingredients yet.')).toBeVisible();
   });
 
-  test('F36 / F38: Save batch explains why it is greyed out', async ({ page }) => {
+  test('F37: the planned end shows on the Batch screen, Home and Summary', async ({ page }) => {
+    await fillNewBatch(page);
+    await page.getByRole('button', { name: 'Fewer days' }).click();
+    await page.getByRole('button', { name: 'Fewer days' }).click(); // 3 days
+    await page.locator('[data-action="T29"]').click();
+    await page.getByLabel('Scale reading (g)').fill('4000');
+    await page.getByLabel('Start date').fill('2026-12-14'); // a Monday: Mon–Wed
+    await page.locator('[data-action="T41"]').click();
+    await expect(page.getByText('Planned through Wed, Dec 16')).toBeVisible();
+    await page.locator('footer [data-action="T49"]').click();
+    const card = page.locator('[data-action="T19"]', { hasText: 'Chicken penne' });
+    await expect(card).toContainText('Planned through Wed, Dec 16');
+    await page
+      .getByRole('navigation', { name: 'Main' })
+      .getByRole('button', { name: 'Summary' })
+      .click();
+    const row = page.locator('[data-action="T51"]', { hasText: 'Chicken penne' });
+    await expect(row).toContainText('Planned through Wed, Dec 16');
+  });
+
+  test('F36: Save batch explains why it is greyed out', async ({ page }) => {
     await fillNewBatch(page);
     await page.locator('[data-action="T29"]').click();
     const save = page.locator('[data-action="T41"]');
@@ -113,11 +163,6 @@ test.describe('creating a batch', () => {
     await page.getByLabel('Scale reading (g)').fill('4000');
     await expect(page.getByText('2,150 g', { exact: true })).toBeVisible();
     await expect(save).toBeEnabled();
-    for (const day of ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']) {
-      await page.getByRole('button', { name: day, exact: true }).click();
-    }
-    await expect(save).toBeDisabled();
-    await expect(page.getByRole('alert')).toHaveText('Pick at least one day.');
   });
 
   test('F40 / D1: a saved batch opens at 100%, shows on Home, and survives a reload', async ({
@@ -309,11 +354,14 @@ test.describe('logging and closing', () => {
     await expect(page.getByText('Weigh what’s left and we’ll log the difference.')).toBeVisible();
     await expect(page.getByLabel('What’s left now weighs (g)')).toBeVisible();
     await page.getByRole('tab', { name: 'Container' }).click();
-    await expect(page.getByText('No containers yet. Save one below.')).toBeVisible();
+    // With no container saved yet, the Container tab is where you save one.
+    await expect(page.getByRole('heading', { name: 'Save a container' })).toBeVisible();
+    await expect(page.locator('[data-action="T44"]')).toHaveCount(0);
   });
 
   test('F48 / F44: a saved container is selected and can be logged', async ({ page }) => {
     await saveBatch(page);
+    await page.getByRole('tab', { name: 'Container' }).click();
     await page.getByLabel('Name', { exact: true }).fill('Glass box');
     await page.getByLabel('Empty (g)').fill('350');
     await page.getByLabel('Full (g)').fill('750');
@@ -326,6 +374,22 @@ test.describe('logging and closing', () => {
     );
     await page.locator('[data-action="T44"]').click();
     await expect(page.getByRole('status', { name: 'Portion logged' })).toContainText('400 g');
+  });
+
+  test('F48: another container can be saved from the Container tab, or cancelled', async ({
+    page,
+  }) => {
+    await saveBatch(page);
+    await page.getByRole('tab', { name: 'Container' }).click();
+    await page.getByLabel('Name', { exact: true }).fill('Glass box');
+    await page.getByLabel('Empty (g)').fill('350');
+    await page.getByLabel('Full (g)').fill('750');
+    await page.locator('[data-action="T47"]').click();
+    await page.getByRole('button', { name: 'Save another container' }).click();
+    await expect(page.getByRole('heading', { name: 'Save a container' })).toBeVisible();
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Glass box, 400 g' })).toBeVisible();
+    await expect(page.locator('[data-action="T44"]')).toBeVisible();
   });
 
   test('F49 / I8: above 10% there is only a "close early" link', async ({ page }) => {

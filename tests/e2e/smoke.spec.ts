@@ -249,3 +249,48 @@ test('F7: skipping About You keeps the default presets', async ({ page }) => {
   await expect(page.getByText('Presets from About You')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Maintain 2,600 kcal' })).toBeVisible();
 });
+
+test.describe('your details after setup (T72–T74)', () => {
+  // A returning user who entered 70 in, 175 lb, 21, Male during setup: Maintain is 2,800 kcal.
+  const withDetails = (page: Page) =>
+    page.addInitScript(() => {
+      if (localStorage.getItem('batchlog')) return;
+      const goal = { calories: 2600, protein: 195, carbs: 293, fat: 72 };
+      const profile = { height: 70, weight: 175, age: 21, sex: 'Male' };
+      localStorage.setItem('batchlog', JSON.stringify({ goal, profile }));
+    });
+
+  async function openDetails(page: Page) {
+    await withDetails(page);
+    await page.goto('./');
+    await page.locator('[data-action="T21"]').click();
+    await expect(page.getByRole('button', { name: /^Maintain 2,800 kcal/ })).toBeVisible();
+    await page.getByRole('button', { name: 'Edit your details' }).click();
+    await expect(page.getByRole('heading', { name: 'Your details' })).toBeVisible();
+  }
+
+  test('T72 / T73: details can be changed later, and the presets follow them', async ({ page }) => {
+    await openDetails(page);
+    await expect(page.getByText('Step 1 of 2')).toHaveCount(0); // not a setup step any more
+    await expect(page.getByRole('button', { name: 'Skip' })).toHaveCount(0);
+    await expect(page.getByLabel('Weight (lb)')).toHaveValue('175');
+    await page.getByLabel('Weight (lb)').fill('160');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Daily Goal' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Maintain 2,700 kcal/ })).toBeVisible();
+    await page.reload(); // saved, not just shown
+    await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
+  });
+
+  test('T74: Back, or the phone Back gesture, returns to Daily Goal without saving', async ({
+    page,
+  }) => {
+    await openDetails(page);
+    await page.getByLabel('Weight (lb)').fill('160');
+    await page.getByRole('button', { name: 'Back' }).click();
+    await expect(page.getByRole('button', { name: /^Maintain 2,800 kcal/ })).toBeVisible();
+    await page.getByRole('button', { name: 'Edit your details' }).click();
+    await page.goBack();
+    await expect(page.getByRole('heading', { name: 'Daily Goal' })).toBeVisible();
+  });
+});
