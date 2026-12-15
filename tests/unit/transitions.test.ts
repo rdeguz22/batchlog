@@ -3,10 +3,11 @@ import { SCREEN_COMPONENTS } from '../../src/screens';
 import { PREVIOUS, SCREENS, TRANSITIONS } from '../../src/state/transitions';
 
 describe('transition table matches Figure 1', () => {
-  // Login was removed (instructor feedback): T1–T5, T8 and T24 are gone; IDs are not renumbered.
-  const REMOVED = ['T1', 'T2', 'T3', 'T4', 'T5', 'T8', 'T24'];
+  // Login was removed (instructor feedback): T1–T5, T8 and T24 are gone, and T39 (pick start
+  // date) went with the start date. IDs are not renumbered.
+  const REMOVED = ['T1', 'T2', 'T3', 'T4', 'T5', 'T8', 'T24', 'T39'];
 
-  it('has T6–T61 minus the login arrows, plus T14b and T29b, each once', () => {
+  it('has T6–T61 minus the login arrows and T39, plus T14b and T29b, each once', () => {
     const ids = TRANSITIONS.map((t) => t.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (let i = 1; i <= 61; i++) {

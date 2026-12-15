@@ -38,7 +38,7 @@ async function tour(page: Page, check: Check) {
   await page.locator('[data-action="T35"]').click();
   await page.locator('[data-action="T29"]').click();
   await page.getByLabel('Scale reading (g)').fill('2500');
-  await check(page, 'Weigh & Schedule');
+  await check(page, 'Weigh Batch');
   await page.locator('[data-action="T41"]').click();
   await check(page, 'Batch');
   await page.getByLabel('Portion weight (g)').fill('600');

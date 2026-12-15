@@ -29,14 +29,9 @@ const picking = () =>
     { type: 'T33', food: 'Chicken breast', state: 'raw', grams: 1000 },
   );
 
-// ...added, then on Weigh & Schedule with a 4,000 g reading in the large pot.
+// ...added, then on Weigh Batch with a 4,000 g reading in the large pot.
 const weighing = () =>
-  run(
-    picking(),
-    { type: 'T35' },
-    { type: 'T29', today: TODAY },
-    { type: 'T38', patch: { scaleReading: 4000 } },
-  );
+  run(picking(), { type: 'T35' }, { type: 'T29' }, { type: 'T38', patch: { scaleReading: 4000 } });
 
 // An open 2,200 g batch, reached from Home.
 const onBatch = () => run(initialState(dataWith(), 'S4'), { type: 'T19', batchId: 'b1' });
@@ -75,7 +70,7 @@ describe('S5 New Batch', () => {
 
   it('F26 / T29b: Next is refused without a name and an ingredient', () => {
     const s = run(home(), { type: 'T18' });
-    expect(appReducer(s, { type: 'T29', today: TODAY })).toBe(s);
+    expect(appReducer(s, { type: 'T29' })).toBe(s);
   });
 
   it('F27: Cancel goes Home and discards the draft', () => {
@@ -248,16 +243,11 @@ describe('S6 Add Ingredients', () => {
   });
 });
 
-describe('S7 Weigh & Schedule', () => {
-  it('Next opens Weigh & Schedule with the large pot, today, and every day on', () => {
-    const s = run(picking(), { type: 'T35' }, { type: 'T29', today: TODAY });
+describe('S7 Weigh Batch', () => {
+  it('Next opens Weigh Batch with the large pot', () => {
+    const s = run(picking(), { type: 'T35' }, { type: 'T29' });
     expect(s.ui.screen).toBe('S7');
-    expect(s.ui.batchDraft).toMatchObject({ potIndex: 0, startDate: TODAY });
-  });
-
-  it('F37: picking a start date updates the draft', () => {
-    const s = run(weighing(), { type: 'T39', startDate: '2026-11-16' });
-    expect(s.ui.batchDraft).toMatchObject({ startDate: '2026-11-16' });
+    expect(s.ui.batchDraft).toMatchObject({ potIndex: 0 });
   });
 
   it('F36: Save batch is refused when the reading is below the pot', () => {

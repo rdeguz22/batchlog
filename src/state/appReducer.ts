@@ -88,7 +88,7 @@ export type Action =
   | { type: 'T19' | 'T51' | 'T52'; batchId: string }
   | { type: 'T26'; patch: Partial<Pick<BatchDraft, 'name' | 'days' | 'mealsPerDay'>> }
   | { type: 'T28'; index: number }
-  | { type: 'T29'; today: string }
+  | { type: 'T29' }
   | { type: 'T33' | 'T75'; food: string; state: FoodState; grams: number }
   | { type: 'T63'; index: number }
   | { type: 'T36'; label: LabelForm }
@@ -96,7 +96,6 @@ export type Action =
       type: 'T38';
       patch: Partial<Pick<BatchDraft, 'scaleReading' | 'potIndex' | 'customPot'>>;
     }
-  | { type: 'T39'; startDate: string }
   | { type: 'T41'; id: string; today: string }
   | { type: 'T43'; tab: LogTab; container?: string }
   | {
@@ -395,7 +394,7 @@ function reduce(state: AppState, action: Action): AppState {
         ...state,
         ui: {
           ...navigate(state.ui, t.id, t.to),
-          batchDraft: withWeighDefaults(d, action.today as string),
+          batchDraft: withWeighDefaults(d),
         },
       };
     }
@@ -448,18 +447,11 @@ function reduce(state: AppState, action: Action): AppState {
       };
     }
 
-    // ---------- S7 Weigh & Schedule ----------
+    // ---------- S7 Weigh Batch ----------
     case 'T38': {
       const d = state.ui.batchDraft;
       if (!d) return state;
       return withDraft(state, updateWeigh(d, (action as Extract<Action, { type: 'T38' }>).patch));
-    }
-
-    case 'T39': {
-      const d = state.ui.batchDraft;
-      if (!d) return state;
-      const { startDate } = action as Extract<Action, { type: 'T39' }>;
-      return withDraft(state, updateWeigh(d, { startDate }));
     }
 
     case 'T41': {

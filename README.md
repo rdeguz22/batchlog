@@ -30,7 +30,7 @@ BatchLog makes the **batch** the main object. You set a daily goal once, and the
 | Task                             | Screens                                                        | Changed from the specification?                                                                               |
 | -------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | 1. Set a daily goal              | About You (S2, optional) → Daily Goal (S3)                     | Yes: no account is created first (see [Changelog](Changelog.md#f1f5-f22-d8-s1-t1t5-t8-t24-login--2026-12-10)) |
-| 2. Create and save a batch       | New Batch (S5) → Add Ingredients (S6) → Weigh & Schedule (S7)  | Ingredients are added one at a time, into a tray                                                              |
+| 2. Create and save a batch       | New Batch (S5) → Add Ingredients (S6) → Weigh Batch (S7)       | Ingredients are added one at a time, into a tray                                                              |
 | 3. Log a portion by weight       | Batch (S8), By weight tab                                      | Adds a suggested portion and Redo                                                                             |
 | 4. Log a portion without a scale | Batch (S8), Container tab: save the box once, then log with it | Saving a container moved into the Container tab                                                               |
 | 5. Finish and close a batch      | Batch (S8), Weigh rest tab → Closed Batch (S9)                 | The app offers to close once everything is logged                                                             |
@@ -66,7 +66,7 @@ BatchLog separates into three layers, each in its own directory. The model and s
 | Layer | Directory                         | Responsibility                                                                                                                                                                                                                |
 | ----- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Model | `src/model/`                      | The data types and every domain rule: nutrition math, macro splits, meal dates, daily and weekly totals, validation, logging methods, food lookups and storage. It knows nothing about screens.                               |
-| State | `src/state/`                      | `transitions.ts` is the state diagram as a table (70 transitions over 11 screens). `appReducer.ts` applies one named transition to the current state and returns the next one. It is the **only** code that changes app data. |
+| State | `src/state/`                      | `transitions.ts` is the state diagram as a table (69 transitions over 11 screens). `appReducer.ts` applies one named transition to the current state and returns the next one. It is the **only** code that changes app data. |
 | View  | `src/screens/`, `src/components/` | React components that receive the state as props and draw the current screen. They report what the user did by dispatching a named transition, and never change data or open another screen themselves.                       |
 
 **The transition name is the seam between the layers.** Tapping **Log portion** dispatches `{ type: 'T44', grams: 410, ... }`.
@@ -230,7 +230,7 @@ The parts that vary are registries, so each kind of change stays in one place:
 **Screens and transitions**
 
 - **Planned:** screens S1–S12 and transitions T1–T61.
-- **Built:** screens S2–S12 and 70 transitions. Login's transitions are gone, and T14b, T29b and T62–T75 were added.
+- **Built:** screens S2–S12 and 69 transitions. Login's transitions and T39 (pick start date) are gone, and T14b, T29b and T62–T75 were added.
 - **Why:** login was removed, and each piece of new behaviour needed its own arrow. Every change is in [Changelog.md](Changelog.md).
 
 **Accounts**
@@ -325,7 +325,7 @@ Our specification linked each in-class testing finding to requirements. This tab
 │  │  ├─ HomeData.ts          Example recipes and demo batches
 │  │  └─ clock.ts             The injectable clock
 │  ├─ state/
-│  │  ├─ transitions.ts       Screens S2–S12 and all 70 transitions
+│  │  ├─ transitions.ts       Screens S2–S12 and all 69 transitions
 │  │  └─ appReducer.ts        (state, action) → next state; return stack; Undo and Redo mementos
 │  ├─ hooks/                  usePersist, useHashBack, useToday, useUndoShortcut, useFocusHeading, useRestoreFocus
 │  ├─ screens/                One component per screen (S2–S12) with its stylesheet; index.ts is the registry

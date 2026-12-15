@@ -1,18 +1,16 @@
-// Building a new batch across New Batch (S5), Add Ingredients (S6), and Weigh & Schedule (S7).
+// Building a new batch across New Batch (S5), Add Ingredients (S6), and Weigh Batch (S7).
 // Pure functions on the draft; the reducer calls them and the screens only read the results.
 import { FOODS, POTS } from './foodRepository';
 import type { HomeBatchDraft } from './HomeData';
 import { batchTotals, cookedWeight } from './nutrition';
-import { fromDateKey, mealDates } from './schedule';
 import type { Batch, Food, Ingredient } from './types';
 import { validateWeigh, type ValidationResult } from './validate';
 
-// The S5 fields come from Home (T18, T20); S7 adds the weigh and schedule fields (T29).
+// The S5 fields come from Home (T18, T20); S7 adds the weigh fields (T29).
 export interface BatchDraft extends HomeBatchDraft {
   scaleReading?: number; // NaN while the field is blank
   potIndex?: number; // index into POTS, or OTHER_POT
   customPot?: number; // container weight when potIndex is OTHER_POT
-  startDate?: string; // local date key
 }
 
 export const OTHER_POT = -1;
@@ -108,23 +106,22 @@ export function rememberAmounts(
   return next;
 }
 
-// ---------- S7 Weigh & Schedule ----------
+// ---------- S7 Weigh Batch ----------
 
-// T29: Weigh & Schedule opens with the large pot and today as the start date.
-export function withWeighDefaults(draft: BatchDraft, today: string): BatchDraft {
+// T29: Weigh Batch opens with the large pot.
+export function withWeighDefaults(draft: BatchDraft): BatchDraft {
   return {
     ...draft,
     scaleReading: draft.scaleReading ?? NaN,
     potIndex: draft.potIndex ?? 0,
     customPot: draft.customPot ?? NaN,
-    startDate: draft.startDate ?? today,
   };
 }
 
-// T38 / T39
+// T38
 export function updateWeigh(
   draft: BatchDraft,
-  patch: Partial<Pick<BatchDraft, 'scaleReading' | 'potIndex' | 'customPot' | 'startDate'>>,
+  patch: Partial<Pick<BatchDraft, 'scaleReading' | 'potIndex' | 'customPot'>>,
 ): BatchDraft {
   return { ...draft, ...patch };
 }
@@ -145,12 +142,6 @@ export function draftCookedWeight(draft: BatchDraft): number {
   return cookedWeight(draft.scaleReading ?? NaN, draftPotWeight(draft));
 }
 
-// F37: the days the user will eat from it, one a day from the start date.
-export function draftMealDates(draft: BatchDraft): Date[] {
-  if (!draft.startDate) return [];
-  return mealDates(fromDateKey(draft.startDate), draft.days);
-}
-
 // F36: why Save batch is greyed out, or '' when it can be used.
 export function saveReason(draft: BatchDraft): string {
   const reading = draft.scaleReading ?? NaN;
@@ -159,7 +150,6 @@ export function saveReason(draft: BatchDraft): string {
   if (!Number.isFinite(pot) || pot < 0) return 'Enter the container weight (0 g or more).';
   const weigh = validateWeigh(reading, pot);
   if (!weigh.ok) return weigh.message;
-  if (!draft.startDate) return 'Pick a start date.';
   return nextReason(draft);
 }
 
@@ -179,7 +169,7 @@ export function createBatch(
     potWeight: draftPotWeight(draft),
     cookedWeight: draftCookedWeight(draft),
     totals: batchTotals(draft.ingredients, foods),
-    startDate: draft.startDate ?? today,
+    startDate: today, // F37: the batch starts on the day it is saved
     createdDate: today,
     closed: false,
     closedDate: null,

@@ -133,13 +133,16 @@ test.describe('creating a batch', () => {
     await expect(page.getByText('No ingredients yet.')).toBeVisible();
   });
 
-  test('F37: the planned end shows on the Batch screen, Home and Summary', async ({ page }) => {
+  test('F37: a batch runs from the day it is saved, shown on Batch, Home and Summary', async ({
+    page,
+  }) => {
+    await page.clock.setFixedTime(new Date(2026, 11, 14, 12)); // a Monday: a 3-day batch is Mon–Wed
+    await page.reload();
     await fillNewBatch(page);
     await page.getByRole('button', { name: 'Fewer days' }).click();
     await page.getByRole('button', { name: 'Fewer days' }).click(); // 3 days
     await page.locator('[data-action="T29"]').click();
     await page.getByLabel('Scale reading (g)').fill('4000');
-    await page.getByLabel('Start date').fill('2026-12-14'); // a Monday: Mon–Wed
     await page.locator('[data-action="T41"]').click();
     await expect(page.getByText('Planned through Wed, Dec 16')).toBeVisible();
     await page.locator('footer [data-action="T49"]').click();

@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import { ErrorMessage } from '../components/ErrorMessage';
-import { fmt, fromNumber, oneDecimal, shortDate, toNumber } from '../components/format';
+import { fmt, fromNumber, oneDecimal, toNumber } from '../components/format';
 import { Icon } from '../components/Icon';
 import { TopBar } from '../components/TopBar';
 import { useToday } from '../hooks/useToday';
 import {
   draftCookedWeight,
-  draftMealDates,
   draftPotName,
   draftPotWeight,
   OTHER_POT,
@@ -18,7 +17,8 @@ import { validateWeigh } from '../model/validate';
 import type { ScreenProps } from './types';
 import './batchFlow.css';
 
-// S7 Weigh & Schedule (F35–F41). The cooked weight and meal dates update as the user types.
+// S7 Weigh Batch (F35–F41). The cooked weight updates as the user types. The batch starts on
+// the day it is saved (F37).
 export function WeighScheduleScreen({ state, dispatch }: ScreenProps) {
   const [details, setDetails] = useState(false); // T40, view-only
   const today = useToday();
@@ -35,13 +35,12 @@ export function WeighScheduleScreen({ state, dispatch }: ScreenProps) {
     Number.isFinite(reading) && reading > 0 && Number.isFinite(pot)
       ? validateWeigh(reading, pot)
       : null;
-  const dates = draftMealDates(draft);
   const reason = saveReason(draft);
 
   return (
     <main className="flow">
       <TopBar
-        title="Weigh and schedule"
+        title="Weigh the batch"
         subtitle={`${draft.name.trim()} · Step 2 of 2`}
         left={
           <button
@@ -170,28 +169,6 @@ export function WeighScheduleScreen({ state, dispatch }: ScreenProps) {
             ) : (
               <p className="flow-muted">Enter the scale reading to see the cooked weight.</p>
             )}
-          </>
-        )}
-      </section>
-
-      <h2 className="flow-section">When you’ll eat it</h2>
-      <label className="flow-field">
-        <span className="flow-label">Start date</span>
-        <input
-          type="date"
-          data-action="T39"
-          value={draft.startDate ?? today}
-          onChange={(e) => e.target.value && dispatch({ type: 'T39', startDate: e.target.value })}
-        />
-      </label>
-      <section className="flow-card" aria-live="polite">
-        {dates.length > 0 && (
-          <>
-            <p className="flow-muted">
-              You’ll eat from it on {dates.length} day{dates.length === 1 ? '' : 's'}, ending{' '}
-              <strong>{shortDate(dates[dates.length - 1])}</strong>:
-            </p>
-            <p className="flow-muted">{dates.map((d) => shortDate(d)).join(' · ')}</p>
           </>
         )}
       </section>

@@ -281,6 +281,23 @@ Requirements not listed here were built exactly as written; the list is at the e
 - **Why not just move the card up.** Moving it above Log a portion would have pushed the everyday action down for a form used once.
 - **What we built.** Putting the form where it's needed keeps logging at the top, and makes setting up a container the first step of logging with one.
 
+## F37, removing the start date — 2026-12-14
+
+**Change:** Revised requirement F37 again, after the weekday entry above. Removed transition T39 (pick start date) and the "When you'll eat it" section on Weigh & Schedule, which is renamed **Weigh Batch** (S7).
+
+**Original:** As revised above, F37 had the user pick a start date, and Weigh & Schedule listed every meal date and the end date.
+
+**Revised:**
+
+- **F37:** a batch starts on the day it is saved and runs one day after another for its number of days. "Planned through …" on the Home card, the Batch screen and the Summary row still shows the end date.
+- **The screen:** with nothing left to schedule, Weigh & Schedule only weighs the batch, so it is now called Weigh the batch, and New Batch's button reads "Next: weigh the batch".
+
+**Reason:**
+
+- **It repeated what you'd just chosen.** Found while walking through the demo: the date list only restated the days picked on New Batch, and the start date was almost always today, since you weigh a batch right after cooking it.
+- **One less decision.** Removing it leaves the screen with one job, weighing, and makes saving a batch one step shorter.
+- **Nothing is lost.** The end date still shows wherever the batch does, as "Planned through …".
+
 ## Requirements built as specified
 
 Every other requirement in the specification was built as written: F7–F13, F15–F20, F23–F29, F31, F33, F35, F36, F39–F48, F50–F53, F57, F58, D1 (less the account, see Login), D3–D7, I1, I3–I10, I12, I13 and C1–C3. [Testing.md](Testing.md) maps each one to its tests, and `tests/unit/docs.test.ts` fails if any requirement in the specification loses its named test.

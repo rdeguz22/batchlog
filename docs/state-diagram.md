@@ -6,6 +6,7 @@ The original figure is kept at [state-diagram.png](state-diagram.png) for compar
 
 - **S1 Login / Sign up is gone,** together with T1–T5, T8 and T24. First launch opens About You (S2), and a saved goal sends later launches straight to Home.
 - **New arrows:** T14b (Back while editing a goal), T62 (load demo data), T63 (✕ on a tray chip), T64 (Reset all data), the three Undos for removals (T65–T67), the four Redos (T68–T71), editing your details after setup (T72–T74), and changing an ingredient's grams (T75).
+- **T39 (pick start date) is gone,** and S7 is renamed Weigh Batch. A batch now starts on the day it is saved.
 - **Two arrows were renamed** for the revised Add Ingredients flow: T33 now adds one food at a time, and T35 is Done.
 
 [Changelog.md](../Changelog.md) gives the reason for each change.
@@ -21,7 +22,7 @@ stateDiagram-v2
   S4: S4 Home
   S5: S5 New Batch
   S6: S6 Add Ingredients
-  S7: S7 Weigh and Schedule
+  S7: S7 Weigh Batch
   S8: S8 Batch
   S9: S9 Closed Batch
   S10: S10 Summary
@@ -72,7 +73,7 @@ These self-transitions update the screen without leaving it. **[error]** means i
 | S4 Home              | T17 toggle macros panel · T62 load demo data                                                                                                                                                                   |
 | S5 New Batch         | T26 change name / days / meals per day · T28 remove ingredient · T29b Next disabled [shows reason] · T66 undo remove ingredient · T70 redo remove ingredient                                                   |
 | S6 Add Ingredients   | T31 switch Search / Label tab · T32 search · T33 add a food with its grams · T34 switch raw / cooked / dry · T36 save label food [error] · T63 remove ingredient from tray · T67 undo remove · T71 redo remove · T75 change an ingredient's grams |
-| S7 Weigh & Schedule  | T38 enter scale reading / pot [error] · T39 pick start date · T40 toggle details                                                                                                           |
+| S7 Weigh Batch       | T38 enter scale reading / pot [error] · T40 toggle details                      |
 | S8 Batch             | T43 switch log tab · T44 log portion · T45 invalid portion [error] · T46 undo · T47 save container [error] · T68 redo log portion                                                                              |
 | S11 Log Other Food   | T57 switch tab / search · T58 add food · T59 quick add [error] · T60 remove item · T65 undo remove item · T69 redo remove item                                                                                 |
 | S2, S9, S10, S12     | None: these screens only lead elsewhere.                                                                                                                                                                       |

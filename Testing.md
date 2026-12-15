@@ -10,7 +10,7 @@ Use Node 24, or 22.12 or newer (see [Instructions.md](Instructions.md)). From th
 
 ```bash
 npm install
-npm test                   # 232 unit tests (Vitest), about 1 second
+npm test                   # 230 unit tests (Vitest), about 1 second
 npx playwright install     # once: downloads Chromium and WebKit for the browser tests
 npm run e2e                # 86 end-to-end tests × 2 browsers = 172 runs (Playwright), about 2 minutes
 ```
@@ -31,7 +31,7 @@ npm run e2e                # 86 end-to-end tests × 2 browsers = 172 runs (Playw
 
 ### Reading the results
 
-- **Vitest** ends with `Test Files 16 passed (16)` and `Tests 232 passed (232)`. A failure prints the test's name, which starts with its requirement ID, then the expected and received values and the line that failed.
+- **Vitest** ends with `Test Files 16 passed (16)` and `Tests 230 passed (230)`. A failure prints the test's name, which starts with its requirement ID, then the expected and received values and the line that failed.
 - **Playwright** prints one line per test and browser, and ends with `172 passed`. A failure names the browser and the test, says which element didn't appear or didn't match, and saves a screenshot and a trace to `test-results/`. `npx playwright show-report` opens the HTML report; `npx playwright show-trace <file>` replays a failed test step by step.
 - **Accessibility failures** list each WCAG rule broken, the screen it happened on and the element, e.g. `label-content-name-mismatch: ... on Daily Goal`.
 - **Coverage:**
@@ -48,60 +48,60 @@ Unit files are in `tests/unit/`, end-to-end (e2e) files in `tests/e2e/`. Each ta
 
 ### Functional requirements
 
-| ID  | Requirement (short)                                                           | Tested in                                                                  | Example test                                                                          |
-| --- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| F6  | Save & next stores the profile (all optional)                                 | `appReducer.test.ts`,, `goalSuggest.test.ts`, `smoke.spec.ts`              | F6: Save & next stores the profile, blanks included, and opens Daily Goal             |
-| F7  | Skip saves nothing                                                            | `appReducer.test.ts`                                                       | F7: Skip opens Daily Goal and saves nothing                                           |
-| F8  | Back during setup keeps entries                                               | `appReducer.test.ts`, `smoke.spec.ts`                                      | goes back a setup step from Daily Goal and keeps About You's entries (F8)             |
-| F9  | Presets fill the goal and highlight                                           | `goalDraft.test.ts`, `macros.test.ts`                                      | F9: a preset fills all four fields and highlights its chip                            |
-| F10 | Macros fill from calories (30/45/25)                                          | `macros.test.ts`, `goalDraft.test.ts`, `appReducer.test.ts`                | suggestMacros(2800) returns 210 g, 315 g, 78 g                                        |
-| F11 | An edited macro is kept; difference over 100 kcal is stated                   | `goalDraft.test.ts`, `macros.test.ts`                                      | F11: an edited macro is kept and the difference is reported                           |
-| F12 | Out-of-range goal or blank macro is refused                                   | `macros.test.ts`, `appReducer.test.ts`, `smoke.spec.ts`                    | F12: an out-of-range goal shows an error next to the field                            |
-| F13 | Saving a goal returns to its opener, measured against it                      | `appReducer.test.ts`, `summary.spec.ts`                                    | F13: editing the goal from Summary returns to Summary measured against the new goal   |
-| F14 | Macros Explainer opens; Got it returns                                        | `appReducer.test.ts`, `macros.test.ts`, `smoke.spec.ts`                    | F14: Got it returns to the screen that opened the Macros Explainer                    |
-| F15 | Macros panel toggles on Home                                                  | `smoke.spec.ts`                                                            | F15: Macros opens a panel of protein, carbs and fat against the goal; again closes it |
-| F16 | New Batch opens empty with 5 days, 1 meal                                     | `batchFlow.test.ts`, `batchDraft.test.ts`                                  | F16: Start a new batch opens an empty draft with 5 days and 1 meal                    |
-| F17 | A fridge card opens its batch                                                 | `batch.spec.ts`                                                            | F17: tapping a batch card in "In your fridge" opens that batch                        |
-| F18 | A recent batch reopens New Batch prefilled                                    | `batchFlow.test.ts`, `batch.spec.ts`                                       | a saved batch shows under Recent batches and reuses its name and ingredients          |
-| F19 | Edit goal opens Daily Goal filled in                                          | `smoke.spec.ts`                                                            | F19: Edit daily goal opens Daily Goal filled in with the saved goal                   |
-| F20 | Log other food opens from Home and Summary                                    | `otherFood.test.ts`, `summary.spec.ts`                                     | F20 / F57: T22 opens it from Home and T61 Done returns Home                           |
-| F21 | Bottom tabs open and highlight; tap area reaches the edge                     | `smoke.spec.ts`, `summary.spec.ts`, `summary.test.ts`                      | a tap below the floating tab bar, at the screen edge, still opens that tab            |
-| F23 | Plan line updates with the pickers                                            | `nutrition.test.ts`, `batchFlow.test.ts`, `batch.spec.ts`                  | F23: the plan line updates when the pickers change                                    |
-| F24 | Add ingredients opens for this batch                                          | `batchFlow.test.ts`                                                        | F24: Add ingredients opens Add Ingredients for this batch                             |
-| F25 | ✕ removes an ingredient and totals drop                                       | `batchFlow.test.ts`, `batchDraft.test.ts`                                  | F25: ✕ removes that ingredient                                                        |
-| F26 | Next disabled with a reason until name + ingredient                           | `batchFlow.test.ts`, `batch.spec.ts`                                       | F26: Next is greyed out with a reason until there is a name and an ingredient         |
-| F27 | Cancel discards the draft                                                     | `batchFlow.test.ts`                                                        | F27: Cancel goes Home and discards the draft                                          |
-| F28 | Search and Label tabs swap panels                                             | `batch.spec.ts`                                                            | F28: Search and Label tabs on Add Ingredients swap their panels                       |
-| F29 | Search filters; no match offers the label form                                | `foods.test.ts`, `batch.spec.ts`                                           | F29: a search with no match offers the label form                                     |
-| F30 | A food's grams field shows that amount's calories                             | `batchFlow.test.ts`, `batch.spec.ts`                                       | F30–F31: an open food shows its calories for the grams and state                      |
-| F31 | Raw / cooked / dry changes the values                                         | `foods.test.ts`, `batchFlow.test.ts`, `batch.spec.ts`                      | cooked penne is 157 kcal per 100 g                                                    |
-| F32 | Add puts a food in the batch; no grams is an error                            | `batchDraft.test.ts`, `batchFlow.test.ts`                                  | F32: no grams, or 0 g, adds nothing and asks for a weight                             |
-| F33 | A label food is saved, added and searchable                                   | `foods.test.ts`, `batchFlow.test.ts`, `logOther.spec.ts`                   | a 400 g serving with 840 kcal is 210 kcal per 100 g                                   |
-| F34 | Back drops grams that weren't added                                           | `batchFlow.test.ts`, `batch.spec.ts`                                       | F34: Back drops grams that were typed but not added                                   |
-| F35 | Cooked weight and grams per meal                                              | `nutrition.test.ts`, `batchDraft.test.ts`                                  | cookedWeight(4000, 1850) is 2,150 g, 430 g per meal                                   |
-| F36 | A reading at or below the pot is refused                                      | `nutrition.test.ts`, `batchDraft.test.ts`, `batch.spec.ts`                 | validateWeigh rejects 1,800 with a 1,850 pot                                          |
-| F37 | Meal dates run day by day from the start date; "Planned through" after saving | `schedule.test.ts`, `batchDraft.test.ts`, `batch.spec.ts`                  |
-| F39 | Show details toggles per-100 g values                                         | `batch.spec.ts`                                                            | F39: Show details reveals per-100 g values; tapping again hides them                  |
-| F40 | Save batch opens it at 100% and adds it to Home                               | `batchDraft.test.ts`, `batchFlow.test.ts`, `batch.spec.ts`                 | F40 / D1: a saved batch opens at 100%, shows on Home, and survives a reload           |
-| F41 | Back keeps the draft                                                          | `batchFlow.test.ts`                                                        | F41: Back reopens New Batch with the draft unchanged                                  |
-| F42 | Each logging tab shows its own input                                          | `batchFlow.test.ts`, `batch.spec.ts`                                       | F42 / I13: each logging tab shows its own input and helper text                       |
-| F43 | By weight: preview, log, card, grams left; suggested portion                  | `nutrition.test.ts`, `appReducer.test.ts`, `redo.test.ts`, `batch.spec.ts` | 410 g of a 2,200 g / 2,876 kcal batch is 536 kcal and leaves 1,790 g                  |
-| F44 | Container logs its capacity                                                   | `nutrition.test.ts`, `batchFlow.test.ts`, `batch.spec.ts`                  | a 350 g / 750 g container logs 400 g                                                  |
-| F45 | Weigh rest logs the difference                                                | `nutrition.test.ts`, `batchFlow.test.ts`                                   | 800 g left with 450 g on the scale logs 350 g                                         |
-| F46 | Empty, 0 or too-large portions are refused                                    | `nutrition.test.ts`, `appReducer.test.ts`, `batch.spec.ts`                 | F46: a portion larger than what is left shows an error                                |
-| F47 | Undo removes the portion; Redo puts it back                                   | `appReducer.test.ts`, `redo.test.ts`, `batch.spec.ts`                      | F47: Ctrl/⌘+Z undoes the last portion, but not while typing in a field                |
-| F48 | Save a container, selected and confirmed                                      | `batchFlow.test.ts`, `batch.spec.ts`                                       | F48 / F44: a saved container is selected and can be logged                            |
-| F49 | Close card vs link; offer to close when all logged                            | `nutrition.test.ts`, `batchFlow.test.ts`, `redo.test.ts`, `batch.spec.ts`  | once everything is logged it offers to close; Not yet keeps it open                   |
-| F50 | Closed Batch message                                                          | `nutrition.test.ts`, `batch.spec.ts`                                       | 3% unlogged is a close match; 23% names the missing portions                          |
-| F51 | Done returns to the batch's opener                                            | `batchFlow.test.ts`, `summary.spec.ts`                                     | F51: Done returns to the screen that opened the batch, not the closed Batch screen    |
-| F52 | Summary: today, macros, portions, batches                                     | `summary.test.ts`, `summary.spec.ts`                                       | F52: after two portions, Summary shows calories, macros, each portion and each batch  |
-| F53 | View summary opens open or closed batches                                     | `summary.test.ts`, `summary.spec.ts`                                       | F53 / F51: View summary opens an open batch and a closed one; Done returns            |
-| F54 | Log a searched food to today                                                  | `otherFood.test.ts`, `logOther.spec.ts`                                    | F54: a weighed food from the list is logged and confirmed                             |
-| F55 | Quick add needs a name and calories                                           | `otherFood.test.ts`, `logOther.spec.ts`                                    | F55: quick add refuses a missing name or calories, then logs once fixed               |
-| F56 | ✕ removes a logged food (with Undo and Redo)                                  | `otherFood.test.ts`, `redo.test.ts`, `logOther.spec.ts`                    | F56: ✕ removes a logged food and lowers the total                                     |
-| F57 | Done returns to the opener                                                    | `otherFood.test.ts`, `summary.spec.ts`                                     | F57: Log other food from Summary, then Done, returns to Summary with it counted       |
-| F58 | Examples until the first batch, then recent batches                           | `smoke.spec.ts`                                                            | F58: examples show until the first batch; then recent batches show the date made      |
-| F59 | This week vs 7 × the goal                                                     | `summary.test.ts`, `summary.spec.ts`                                       | F59: the week shows eaten against 7 × the goal, and each day can be read out          |
+| ID  | Requirement (short)                                                          | Tested in                                                                  | Example test                                                                          |
+| --- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| F6  | Save & next stores the profile (all optional)                                | `appReducer.test.ts`,, `goalSuggest.test.ts`, `smoke.spec.ts`              | F6: Save & next stores the profile, blanks included, and opens Daily Goal             |
+| F7  | Skip saves nothing                                                           | `appReducer.test.ts`                                                       | F7: Skip opens Daily Goal and saves nothing                                           |
+| F8  | Back during setup keeps entries                                              | `appReducer.test.ts`, `smoke.spec.ts`                                      | goes back a setup step from Daily Goal and keeps About You's entries (F8)             |
+| F9  | Presets fill the goal and highlight                                          | `goalDraft.test.ts`, `macros.test.ts`                                      | F9: a preset fills all four fields and highlights its chip                            |
+| F10 | Macros fill from calories (30/45/25)                                         | `macros.test.ts`, `goalDraft.test.ts`, `appReducer.test.ts`                | suggestMacros(2800) returns 210 g, 315 g, 78 g                                        |
+| F11 | An edited macro is kept; difference over 100 kcal is stated                  | `goalDraft.test.ts`, `macros.test.ts`                                      | F11: an edited macro is kept and the difference is reported                           |
+| F12 | Out-of-range goal or blank macro is refused                                  | `macros.test.ts`, `appReducer.test.ts`, `smoke.spec.ts`                    | F12: an out-of-range goal shows an error next to the field                            |
+| F13 | Saving a goal returns to its opener, measured against it                     | `appReducer.test.ts`, `summary.spec.ts`                                    | F13: editing the goal from Summary returns to Summary measured against the new goal   |
+| F14 | Macros Explainer opens; Got it returns                                       | `appReducer.test.ts`, `macros.test.ts`, `smoke.spec.ts`                    | F14: Got it returns to the screen that opened the Macros Explainer                    |
+| F15 | Macros panel toggles on Home                                                 | `smoke.spec.ts`                                                            | F15: Macros opens a panel of protein, carbs and fat against the goal; again closes it |
+| F16 | New Batch opens empty with 5 days, 1 meal                                    | `batchFlow.test.ts`, `batchDraft.test.ts`                                  | F16: Start a new batch opens an empty draft with 5 days and 1 meal                    |
+| F17 | A fridge card opens its batch                                                | `batch.spec.ts`                                                            | F17: tapping a batch card in "In your fridge" opens that batch                        |
+| F18 | A recent batch reopens New Batch prefilled                                   | `batchFlow.test.ts`, `batch.spec.ts`                                       | a saved batch shows under Recent batches and reuses its name and ingredients          |
+| F19 | Edit goal opens Daily Goal filled in                                         | `smoke.spec.ts`                                                            | F19: Edit daily goal opens Daily Goal filled in with the saved goal                   |
+| F20 | Log other food opens from Home and Summary                                   | `otherFood.test.ts`, `summary.spec.ts`                                     | F20 / F57: T22 opens it from Home and T61 Done returns Home                           |
+| F21 | Bottom tabs open and highlight; tap area reaches the edge                    | `smoke.spec.ts`, `summary.spec.ts`, `summary.test.ts`                      | a tap below the floating tab bar, at the screen edge, still opens that tab            |
+| F23 | Plan line updates with the pickers                                           | `nutrition.test.ts`, `batchFlow.test.ts`, `batch.spec.ts`                  | F23: the plan line updates when the pickers change                                    |
+| F24 | Add ingredients opens for this batch                                         | `batchFlow.test.ts`                                                        | F24: Add ingredients opens Add Ingredients for this batch                             |
+| F25 | ✕ removes an ingredient and totals drop                                      | `batchFlow.test.ts`, `batchDraft.test.ts`                                  | F25: ✕ removes that ingredient                                                        |
+| F26 | Next disabled with a reason until name + ingredient                          | `batchFlow.test.ts`, `batch.spec.ts`                                       | F26: Next is greyed out with a reason until there is a name and an ingredient         |
+| F27 | Cancel discards the draft                                                    | `batchFlow.test.ts`                                                        | F27: Cancel goes Home and discards the draft                                          |
+| F28 | Search and Label tabs swap panels                                            | `batch.spec.ts`                                                            | F28: Search and Label tabs on Add Ingredients swap their panels                       |
+| F29 | Search filters; no match offers the label form                               | `foods.test.ts`, `batch.spec.ts`                                           | F29: a search with no match offers the label form                                     |
+| F30 | A food's grams field shows that amount's calories                            | `batchFlow.test.ts`, `batch.spec.ts`                                       | F30–F31: an open food shows its calories for the grams and state                      |
+| F31 | Raw / cooked / dry changes the values                                        | `foods.test.ts`, `batchFlow.test.ts`, `batch.spec.ts`                      | cooked penne is 157 kcal per 100 g                                                    |
+| F32 | Add puts a food in the batch; no grams is an error                           | `batchDraft.test.ts`, `batchFlow.test.ts`                                  | F32: no grams, or 0 g, adds nothing and asks for a weight                             |
+| F33 | A label food is saved, added and searchable                                  | `foods.test.ts`, `batchFlow.test.ts`, `logOther.spec.ts`                   | a 400 g serving with 840 kcal is 210 kcal per 100 g                                   |
+| F34 | Back drops grams that weren't added                                          | `batchFlow.test.ts`, `batch.spec.ts`                                       | F34: Back drops grams that were typed but not added                                   |
+| F35 | Cooked weight and grams per meal                                             | `nutrition.test.ts`, `batchDraft.test.ts`                                  | cookedWeight(4000, 1850) is 2,150 g, 430 g per meal                                   |
+| F36 | A reading at or below the pot is refused                                     | `nutrition.test.ts`, `batchDraft.test.ts`, `batch.spec.ts`                 | validateWeigh rejects 1,800 with a 1,850 pot                                          |
+| F37 | A batch runs day by day from the day it is saved; "Planned through" shows it | `schedule.test.ts`, `batchDraft.test.ts`, `batch.spec.ts`                  |
+| F39 | Show details toggles per-100 g values                                        | `batch.spec.ts`                                                            | F39: Show details reveals per-100 g values; tapping again hides them                  |
+| F40 | Save batch opens it at 100% and adds it to Home                              | `batchDraft.test.ts`, `batchFlow.test.ts`, `batch.spec.ts`                 | F40 / D1: a saved batch opens at 100%, shows on Home, and survives a reload           |
+| F41 | Back keeps the draft                                                         | `batchFlow.test.ts`                                                        | F41: Back reopens New Batch with the draft unchanged                                  |
+| F42 | Each logging tab shows its own input                                         | `batchFlow.test.ts`, `batch.spec.ts`                                       | F42 / I13: each logging tab shows its own input and helper text                       |
+| F43 | By weight: preview, log, card, grams left; suggested portion                 | `nutrition.test.ts`, `appReducer.test.ts`, `redo.test.ts`, `batch.spec.ts` | 410 g of a 2,200 g / 2,876 kcal batch is 536 kcal and leaves 1,790 g                  |
+| F44 | Container logs its capacity                                                  | `nutrition.test.ts`, `batchFlow.test.ts`, `batch.spec.ts`                  | a 350 g / 750 g container logs 400 g                                                  |
+| F45 | Weigh rest logs the difference                                               | `nutrition.test.ts`, `batchFlow.test.ts`                                   | 800 g left with 450 g on the scale logs 350 g                                         |
+| F46 | Empty, 0 or too-large portions are refused                                   | `nutrition.test.ts`, `appReducer.test.ts`, `batch.spec.ts`                 | F46: a portion larger than what is left shows an error                                |
+| F47 | Undo removes the portion; Redo puts it back                                  | `appReducer.test.ts`, `redo.test.ts`, `batch.spec.ts`                      | F47: Ctrl/⌘+Z undoes the last portion, but not while typing in a field                |
+| F48 | Save a container, selected and confirmed                                     | `batchFlow.test.ts`, `batch.spec.ts`                                       | F48 / F44: a saved container is selected and can be logged                            |
+| F49 | Close card vs link; offer to close when all logged                           | `nutrition.test.ts`, `batchFlow.test.ts`, `redo.test.ts`, `batch.spec.ts`  | once everything is logged it offers to close; Not yet keeps it open                   |
+| F50 | Closed Batch message                                                         | `nutrition.test.ts`, `batch.spec.ts`                                       | 3% unlogged is a close match; 23% names the missing portions                          |
+| F51 | Done returns to the batch's opener                                           | `batchFlow.test.ts`, `summary.spec.ts`                                     | F51: Done returns to the screen that opened the batch, not the closed Batch screen    |
+| F52 | Summary: today, macros, portions, batches                                    | `summary.test.ts`, `summary.spec.ts`                                       | F52: after two portions, Summary shows calories, macros, each portion and each batch  |
+| F53 | View summary opens open or closed batches                                    | `summary.test.ts`, `summary.spec.ts`                                       | F53 / F51: View summary opens an open batch and a closed one; Done returns            |
+| F54 | Log a searched food to today                                                 | `otherFood.test.ts`, `logOther.spec.ts`                                    | F54: a weighed food from the list is logged and confirmed                             |
+| F55 | Quick add needs a name and calories                                          | `otherFood.test.ts`, `logOther.spec.ts`                                    | F55: quick add refuses a missing name or calories, then logs once fixed               |
+| F56 | ✕ removes a logged food (with Undo and Redo)                                 | `otherFood.test.ts`, `redo.test.ts`, `logOther.spec.ts`                    | F56: ✕ removes a logged food and lowers the total                                     |
+| F57 | Done returns to the opener                                                   | `otherFood.test.ts`, `summary.spec.ts`                                     | F57: Log other food from Summary, then Done, returns to Summary with it counted       |
+| F58 | Examples until the first batch, then recent batches                          | `smoke.spec.ts`                                                            | F58: examples show until the first batch; then recent batches show the date made      |
+| F59 | This week vs 7 × the goal                                                    | `summary.test.ts`, `summary.spec.ts`                                       | F59: the week shows eaten against 7 × the goal, and each day can be read out          |
 
 ### Data requirements
 
@@ -117,7 +117,7 @@ Unit files are in `tests/unit/`, end-to-end (e2e) files in `tests/e2e/`. Each ta
 
 ### Interface and interaction requirements
 
-`interface.spec.ts` walks through every screen in one **tour**: first launch, setup, Home empty and with demo data, the Reset confirmation, a whole batch (New Batch, both Add Ingredients tabs, Weigh & Schedule, Batch with and without a logged portion, the Container tab, the close confirmation, the "All logged" offer, Closed Batch), Log Other Food with an error showing, the Macros Explainer, and Summary with its table open. At **every stop** it runs these checks:
+`interface.spec.ts` walks through every screen in one **tour**: first launch, setup, Home empty and with demo data, the Reset confirmation, a whole batch (New Batch, both Add Ingredients tabs, Weigh Batch, Batch with and without a logged portion, the Container tab, the close confirmation, the "All logged" offer, Closed Batch), Log Other Food with an error showing, the Macros Explainer, and Summary with its table open. At **every stop** it runs these checks:
 
 | Check                       | What it asserts                                                                                                               |
 | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
@@ -212,16 +212,16 @@ Automated checks catch common mistakes, but not whether the app makes sense when
    - Focus lands on "New batch, heading level 1".
    - "Batch name, text field": type "Chili".
    - "Days, 5" sits between the "Fewer days" and "More days" buttons.
-   - "Next: weigh and schedule, dimmed button", then its reason: "Add at least one ingredient to continue".
+   - "Next: weigh the batch, dimmed button", then its reason: "Add at least one ingredient to continue".
    - Double-tap "Add ingredients".
 3. **Add Ingredients:**
    - "Add ingredients, heading level 1", then "In this batch: 0".
    - Each food reads as its name, a "state" group (raw / cooked), its values per 100 g, and "Add [food], button".
    - Activate "Add Onion", type 250 in "Grams of Onion", and activate "Add". You hear "In this batch: 1", and focus stays on Onion instead of jumping to the top.
    - Activate "Remove Onion", then "Undo"; Onion comes back. Then activate "Done".
-4. **Weigh & Schedule:**
+4. **Weigh Batch:**
    - "Scale reading (g)": type 2200. The cooked weight is announced when it changes.
-   - "What it's in" lists the pots, with "selected" on the large pot, and the seven day buttons read as selected.
+   - "What it's in" lists the pots, with "selected" on the large pot.
    - Activate "Save batch".
 5. **Batch:**
    - "Chili, heading level 1", "Left in batch", "100% left, image".
@@ -235,7 +235,7 @@ So far we have reviewed the accessibility tree that VoiceOver reads (with Playwr
 
 ### Frameworks
 
-- **[Vitest](https://vitest.dev/)** for unit tests of the model and state layers. They run in Node without a browser, all 232 in about a second, which is why most logic is tested here.
+- **[Vitest](https://vitest.dev/)** for unit tests of the model and state layers. They run in Node without a browser, all 230 in about a second, which is why most logic is tested here.
 - **[Playwright](https://playwright.dev/)** for end-to-end tests in real Chromium and WebKit at a 390 px phone viewport. They test what only a browser can show: layout, focus, the Back gesture, offline use and timing.
 - **[@axe-core/playwright](https://github.com/dequelabs/axe-core-npm)** for WCAG 2.1 AA checks inside the Playwright tour.
 - **[@vitest/coverage-v8](https://vitest.dev/guide/coverage)** for the coverage report.

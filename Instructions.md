@@ -84,12 +84,12 @@ The build is static files only. Any static host can serve `dist/`.
 ## Running the tests
 
 ```bash
-npm test                   # 232 unit tests (Vitest), about 1 second
+npm test                   # 230 unit tests (Vitest), about 1 second
 npx playwright install     # once: downloads Chromium and WebKit for the browser tests
 npm run e2e                # 86 end-to-end tests in Chromium and WebKit, 172 runs, about 2 minutes
 ```
 
-`npm run e2e` starts the dev server itself if one isn't already running. A full pass ends with `Tests 232 passed (232)` for `npm test` and `172 passed` for `npm run e2e`.
+`npm run e2e` starts the dev server itself if one isn't already running. A full pass ends with `Tests 230 passed (230)` for `npm test` and `172 passed` for `npm run e2e`.
 
 Other checks:
 

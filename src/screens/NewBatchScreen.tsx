@@ -4,7 +4,6 @@ import { Stepper } from '../components/Stepper';
 import { Icon } from '../components/Icon';
 import { TopBar } from '../components/TopBar';
 import { UndoNotice } from '../components/UndoNotice';
-import { useToday } from '../hooks/useToday';
 import { useUndoShortcut } from '../hooks/useUndoShortcut';
 import { allFoods } from '../model/foodRepository';
 import { DAYS_RANGE, emptyDraft, MEALS_RANGE, nextReason } from '../model/batchDraft';
@@ -14,7 +13,6 @@ import './batchFlow.css';
 
 // S5 New Batch (F16, F23–F27). Every change goes through the reducer as T26–T30.
 export function NewBatchScreen({ state, dispatch }: ScreenProps) {
-  const today = useToday();
   const draft = state.ui.batchDraft ?? emptyDraft();
   const foods = allFoods(state.data.customFoods);
   const totals = batchTotals(draft.ingredients, foods);
@@ -143,9 +141,9 @@ export function NewBatchScreen({ state, dispatch }: ScreenProps) {
           data-action="T29"
           disabled={!!reason}
           aria-describedby={reason ? 'next-reason' : undefined}
-          onClick={() => dispatch({ type: 'T29', today })}
+          onClick={() => dispatch({ type: 'T29' })}
         >
-          Next: weigh and schedule
+          Next: weigh the batch
         </button>
         {reason && (
           <p className="flow-reason" id="next-reason">

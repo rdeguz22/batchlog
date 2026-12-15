@@ -27,7 +27,7 @@ export function entriesOn(log: LogEntry[], day: string): LogEntry[] {
   return log.filter((e) => dayOf(e) === day).sort((a, b) => a.timestamp.localeCompare(b.timestamp));
 }
 
-// The Monday-to-Sunday week that contains `day` (Monday first, as on Weigh & Schedule).
+// The Monday-to-Sunday week that contains `day` (Monday first).
 export function weekOf(day: string): string[] {
   const d = fromDateKey(day);
   const monday = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7));

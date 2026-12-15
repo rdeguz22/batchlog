@@ -4,7 +4,6 @@ import {
   addIngredient,
   createBatch,
   draftCookedWeight,
-  draftMealDates,
   emptyDraft,
   nextReason,
   OTHER_POT,
@@ -13,7 +12,6 @@ import {
   saveReason,
   setIngredientGrams,
   updateBasics,
-  updateWeigh,
   withWeighDefaults,
   type BatchDraft,
 } from '../../src/model/batchDraft';
@@ -29,18 +27,15 @@ const TODAY = '2026-11-13'; // a Friday
 // A ready-to-save draft: 500 g dry penne and 1,000 g raw chicken, 4,000 g in the large pot.
 function readyDraft(overrides: Partial<BatchDraft> = {}): BatchDraft {
   return {
-    ...withWeighDefaults(
-      {
-        name: 'Chicken penne',
-        days: 5,
-        mealsPerDay: 1,
-        ingredients: [
-          { food: 'Penne', state: 'dry', grams: 500 },
-          { food: 'Chicken breast', state: 'raw', grams: 1000 },
-        ],
-      },
-      TODAY,
-    ),
+    ...withWeighDefaults({
+      name: 'Chicken penne',
+      days: 5,
+      mealsPerDay: 1,
+      ingredients: [
+        { food: 'Penne', state: 'dry', grams: 500 },
+        { food: 'Chicken breast', state: 'raw', grams: 1000 },
+      ],
+    }),
     scaleReading: 4000,
     ...overrides,
   };
@@ -174,7 +169,7 @@ describe('F33 nutrition label form', () => {
   });
 });
 
-describe('F35–F37 weigh and schedule', () => {
+describe('F35–F36 weigh the batch', () => {
   it('F35: cooked weight is the reading minus the chosen pot', () => {
     expect(POTS[0]).toEqual({ name: 'Large pot', grams: 1850 });
     expect(draftCookedWeight(readyDraft())).toBe(2150);
@@ -192,21 +187,6 @@ describe('F35–F37 weigh and schedule', () => {
     expect(saveReason(readyDraft({ potIndex: OTHER_POT, customPot: NaN }))).toBe(
       'Enter the container weight (0 g or more).',
     );
-  });
-
-  it('F37: Fri Nov 13, 5 days runs one day after another to Tue Nov 17', () => {
-    const dates = draftMealDates(readyDraft());
-    expect(dates).toHaveLength(5);
-    expect(dates[4].toDateString()).toBe('Tue Nov 17 2026');
-  });
-
-  it('F37: a new start date moves the meal dates with it', () => {
-    const d = updateWeigh(readyDraft({ days: 3 }), { startDate: '2026-12-14' }); // a Monday
-    expect(draftMealDates(d).map((x) => x.toDateString())).toEqual([
-      'Mon Dec 14 2026',
-      'Tue Dec 15 2026',
-      'Wed Dec 16 2026',
-    ]);
   });
 
   it('a valid draft can be saved', () => {
@@ -235,6 +215,13 @@ describe('D2 / F40 createBatch', () => {
     }
     expect(b).toMatchObject({ potWeight: 1850, cookedWeight: 2150, closed: false });
     expect(Math.round(b.totals.kcal)).toBe(3055); // 1,855 kcal penne + 1,200 kcal chicken
+  });
+
+  it('F37: a batch starts on the day it is saved', () => {
+    expect(createBatch(readyDraft(), 'b9', '2026-12-14')).toMatchObject({
+      startDate: '2026-12-14',
+      createdDate: '2026-12-14',
+    });
   });
 });
 
