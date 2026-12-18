@@ -21,21 +21,21 @@ A batch-first calorie tracker for people who meal prep. Final project for CS 348
 
 ## Problem and solution
 
-Meal prep is how many people eat well on a budget, and it is also where calorie tracking breaks down. A pot of pasta split by eye into containers is never even, so logging each container as "one serving" is wrong every day, and generic "homemade pasta" entries can miss by hundreds of calories. MyFitnessPal, Cronometer and MacroFactor can log a cooked recipe by weight only through workarounds, and they model a recipe rather than a batch: none of them track how much food is left, compare what was logged with what was cooked, or help when no scale is nearby. Our users are students and young professionals who batch-cook at least once a week and track calories toward a goal. For them the problem isn't missing data but friction in short, repeated moments in the kitchen, which makes it an interface problem.
+Meal prep is how many people eat well on a budget, and it is also where calorie tracking breaks down, because portions are never even. A pot of pasta split by eye into containers is uneven, so logging each container as "one serving" is wrong every day, and generic "homemade pasta" entries can miss by hundreds of calories. MyFitnessPal, Cronometer and MacroFactor can log a cooked recipe by weight only through workarounds, and they model a recipe rather than a batch: none of them track how much food is left, compare what was logged with what was cooked, or help when no scale is nearby. BatchLog is for people who batch-cook at least once a week and track calories toward a goal. For example, many people cook one big pot on Sunday to save money and time, often in a shared kitchen with one scale or none at all, so they need to log from a container they weighed once. Young professionals prep lunches for the work week and log on their phone at a desk, far from the scale where the food was weighed. People training toward a goal, such as cutting or bulking for the gym or a sport, care about protein and need every portion to be accurate, not just close. All of them log several times a day, often one-handed, in a few seconds, so the problem isn't missing data but friction in those short, repeated moments, which makes it an interface problem.
 
-BatchLog makes the **batch** the main object. You set a daily goal once, and the app suggests protein, carbs and fat for it. To start a batch you name it, choose how many days and meals it should last, and add ingredients from a built-in food list or a nutrition label. Once it's cooked you weigh the whole pot, pick the pot so its weight is subtracted, and choose the day you'll start eating it. Each batch then has its own screen where you log portions by weight, by a container you weighed once, or by weighing what's left. Every log can be undone, a gauge shows what remains, and the app suggests the next portion. When the batch is gone, closing it shows how much of what you cooked got logged. Summary shows today and this week against your goal, and food from outside a batch goes in through search, a label, or a calories-only quick add.
+BatchLog makes the **batch** the main object. You set a daily goal once: fill in About You and the Maintain, Cut and Bulk presets are worked out from your height, weight, age and sex, or type your own number, and the app suggests protein, carbs and fat for it. To start a batch you name it, choose how many days and meals it should last, and add ingredients from a built-in food list or a nutrition label. Once it's cooked you weigh the whole pot and pick the pot so its weight is subtracted, and the batch starts on the day you save it. Each batch then has its own screen where you log portions by weight, by a container you weighed once, or by weighing what's left. Whichever way you weigh it, every portion becomes grams and counts toward today's goal the same way. A gauge shows what remains, the app suggests the next portion, and Undo takes back your last portion if you made a mistake. When the batch is gone, closing it shows how much of what you cooked got logged. Summary shows today and this week against your goal, and food from outside a batch goes in through search, a label, or a calories-only quick add.
 
 ### The seven tasks, as built
 
-| Task                             | Screens                                                        | Changed from the specification?                                                                               |
-| -------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| 1. Set a daily goal              | About You (S2, optional) → Daily Goal (S3)                     | Yes: no account is created first (see [Changelog](Changelog.md#f1f5-f22-d8-s1-t1t5-t8-t24-login--2026-12-10)) |
-| 2. Create and save a batch       | New Batch (S5) → Add Ingredients (S6) → Weigh Batch (S7)       | Ingredients are added one at a time, into a tray                                                              |
-| 3. Log a portion by weight       | Batch (S8), By weight tab                                      | Adds a suggested portion and Redo                                                                             |
-| 4. Log a portion without a scale | Batch (S8), Container tab: save the box once, then log with it | Saving a container moved into the Container tab                                                               |
-| 5. Finish and close a batch      | Batch (S8), Weigh rest tab → Closed Batch (S9)                 | The app offers to close once everything is logged                                                             |
-| 6. Log food from outside a batch | Log Other Food (S11)                                           | Adds a Label tab, and Undo for removals                                                                       |
-| 7. Review progress               | Home (S4), Summary (S10), Macros Explainer (S12)               | Summary adds a week chart with a table view                                                                   |
+| Task                             | Screens                                                        | Changed from the specification?                                                                                                   |
+| -------------------------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Set a daily goal              | About You (S2, optional) → Daily Goal (S3)                     | Yes: no account is created first (see [Changelog](Changelog.md#removed-login-and-sign-up-f1f5-f22-d8-s1-t1t5-t8-t24--2026-12-10)) |
+| 2. Create and save a batch       | New Batch (S5) → Add Ingredients (S6) → Weigh Batch (S7)       | Ingredients are added one at a time, into a tray                                                                                  |
+| 3. Log a portion by weight       | Batch (S8), By weight tab                                      | Adds a suggested portion and Redo                                                                                                 |
+| 4. Log a portion without a scale | Batch (S8), Container tab: save the box once, then log with it | Saving a container moved into the Container tab                                                                                   |
+| 5. Finish and close a batch      | Batch (S8), Weigh rest tab → Closed Batch (S9)                 | The app offers to close once everything is logged                                                                                 |
+| 6. Log food from outside a batch | Log Other Food (S11)                                           | Adds a Label tab, and Undo for removals                                                                                           |
+| 7. Review progress               | Home (S4), Summary (S10), Macros Explainer (S12)               | Summary adds a week chart with a table view                                                                                       |
 
 ## Architecture overview
 
@@ -69,7 +69,7 @@ BatchLog separates into three layers, each in its own directory. The model and s
 | State | `src/state/`                      | `transitions.ts` is the state diagram as a table (69 transitions over 11 screens). `appReducer.ts` applies one named transition to the current state and returns the next one. It is the **only** code that changes app data. |
 | View  | `src/screens/`, `src/components/` | React components that receive the state as props and draw the current screen. They report what the user did by dispatching a named transition, and never change data or open another screen themselves.                       |
 
-**The transition name is the seam between the layers.** Tapping **Log portion** dispatches `{ type: 'T44', grams: 410, ... }`.
+**The transition name is the seam between the layers.** Tapping **Log portion** (T44) dispatches `{ type: 'T44', grams: 410, ... }`.
 
 - `appReducer` looks up T44 for the current screen in `transitions.ts`. Anything that isn't an arrow out of this screen is refused, and the state comes back unchanged.
 - It validates the input through the model and returns the next state.
@@ -167,9 +167,11 @@ The sequence for logging a portion ([docs/log_portion_sequence.png](docs/log_por
 
 ### Key design decisions
 
-Each decision names the principle behind it, and the lecture it comes from where that applies.
-
-1. **One Flux-style reducer as the state machine.** A reducer is a pure function from (state, action) to the next state, so it implements Figure 1 directly: the transition table says which arrows exist, and the reducer refuses anything else. It can be unit-tested without a browser. It stays pure because handlers pass in what it needs, such as `now` and `today`, instead of the reducer reading the clock, storage or the DOM.
+1. **Flux-style one-way data flow, with one reducer as the state machine.** BatchLog is a state machine: 11 screens joined by 69 named transitions (Figure 1). Flux matches that shape exactly. Screens never change data. They dispatch a named transition, such as `{ type: 'T44', grams: 410 }`, and `appReducer.ts`, a pure function from (state, action) to the next state, is the only code that changes data. We chose this over classic MVC, where views and controllers can each update a shared model, for four reasons:
+   - **The diagram is enforced, not just drawn.** `transitions.ts` lists the arrows that leave each screen, and the reducer refuses any action that isn't one of them, so the app can't reach a state the diagram doesn't allow. A unit test checks that `docs/state-diagram.md` and the table agree.
+   - **Every number stays consistent.** Totals, grams left and progress are computed from saved data each time they are shown, never stored, so Home, Summary and the batch screen can't disagree.
+   - **Undo and Redo come almost free.** Every change passes through one function, so recording what a change did (item 2) happens there, not in each screen.
+   - **It is tested without a browser.** The reducer stays pure because handlers pass in what it needs, such as `now` and `today`, instead of the reducer reading the clock, storage or the DOM. Saving happens afterwards in one hook (`usePersist`). The reducer and model are covered by 230 unit tests that run in seconds.
 2. **Undo and Redo as commands, with mementos (Lecture 9).**
    - Logging a portion and removing it are direct inverses (T44 / T46).
    - Removing a logged food or an ingredient stores what was removed and where it was (a memento), so Undo puts it back in the same place (T65–T67).
@@ -191,7 +193,7 @@ Each decision names the principle behind it, and the lecture it comes from where
    - Errors use `role="alert"` next to their field (I6).
    - Opening a screen moves focus to its heading, and adding a food keeps focus on that food.
    - Charts have a table view, colour is never the only signal, and the whole tour is checked with axe in both themes.
-8. **Design tokens and themes.** Colours, type and spacing are CSS custom properties in `styles.css`. There is a light and a dark theme, picked by the system setting, and every colour pair was checked for contrast. Components never hard-code a colour.
+8. **Design tokens and themes.** Colours, type and spacing are CSS custom properties in `styles.css`. There is a light and a dark theme, picked by the system setting, and every colour pair was checked for contrast. Components never hard-code a colour. One lime accent marks the brand and the next action, orange is kept for one meaning only (a batch that's almost gone), and red is kept for errors, so going over your goal is shown plainly, not as a failure.
 9. **Local storage instead of a back end.** The app works offline in the kitchen and needs no server (C1, C2). The trade-off is that data stays in one browser (C4), as stated under [Known limitations](#known-limitations).
 
 ### Anticipated challenges, and how we solved them
@@ -202,7 +204,7 @@ The specification listed four challenges. Here is what happened to each, plus tw
 
 **Unreliable localStorage.** Solved as planned, and stricter: as well as wrapping every read and write in try/catch, `load()` checks the shape of each field (see [Data and persistence](#data-and-persistence)).
 
-**Password hashing needs a secure page (D8).** No longer applies, because login was removed after instructor feedback ([Changelog](Changelog.md#f1f5-f22-d8-s1-t1t5-t8-t24-login--2026-12-10)).
+**Password hashing needs a secure page (D8).** No longer applies, because login was removed after instructor feedback ([Changelog](Changelog.md#removed-login-and-sign-up-f1f5-f22-d8-s1-t1t5-t8-t24--2026-12-10)).
 
 **The browser Back button.** Redesigned. The plan was to push a history entry on forward moves and replace it on commits. That left screens where Back either left the app by surprise or reopened a finished draft. Instead, `useHashBack` keeps one **guard** history entry while Back must stay in the app:
 
@@ -332,7 +334,7 @@ Our specification linked each in-class testing finding to requirements. This tab
 │  └─ components/             Shared pieces: FoodPicker, FoodSearchList, ProgressBar, Gauge, UndoNotice,
 │                             BottomNav, TopBar, Header, Stepper, ErrorMessage, Icon, format.ts
 ├─ tests/
-│  ├─ unit/                   Vitest: the model and the reducer, named by requirement ID (15 files + fixtures)
+│  ├─ unit/                   Vitest: the model and the reducer, named by requirement ID (16 files + fixtures)
 │  └─ e2e/                    Playwright: user flows, interface rules and accessibility (5 files)
 ├─ docs/
 │  ├─ state-diagram.md        The state diagram as built (Mermaid), checked against transitions.ts

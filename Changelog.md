@@ -6,11 +6,11 @@ Every change to the requirements since our Requirements Specification (submitted
 
 1. **Instructor feedback** after the specification: removing login.
 2. **What we found while building and testing:** for example, the checkbox flow on Add Ingredients lost work, and the planned Back handling trapped users.
-3. **The course lectures**, applied in a final pass: undo and redo (Lecture 9), reversible vs. non-reversible actions (Lecture 11), mixed initiative (Lecture 12), proposing before acting (Lecture 13), Fitts' law (Lecture 6), and accessibility evaluation (Lectures 15–17).
+3. **Design principles**, applied in a final pass: undo and redo, acting at once on reversible actions, suggesting rather than deciding for the user, proposing before acting, larger and edge-placed tap targets (Fitts' law), and accessibility.
 
 Requirements not listed here were built exactly as written; the list is at the end.
 
-## F1–F5, F22, D8, S1, T1–T5, T8, T24 (Login) — 2026-12-10
+## Removed login and sign-up (F1–F5, F22, D8, S1, T1–T5, T8, T24) — 2026-12-10
 
 **Change:** Removed requirements F1, F2, F3, F4, F5, F22 and D8, the Login / Sign up screen (S1), and its transitions.
 
@@ -23,9 +23,9 @@ Requirements not listed here were built exactly as written; the list is at the e
 - The "Hi, [name]" greeting (F2) is gone.
 - Task 1 is now "set a daily goal" instead of "create an account and set a daily goal".
 - D1's list of saved data no longer includes an account.
-- I9's test plan ("tab through Login and New Batch") now starts from Home (see [Test methods](#i7-i9-c4-test-methods--2026-12-13)).
+- I9's test plan ("tab through Login and New Batch") now starts from Home (see [Test methods](#three-manual-checks-are-now-automated-tests-i7-i9-c4--2026-12-13)).
 
-## C4 — 2026-12-10
+## Data stays in one browser, with no accounts (C4) — 2026-12-10
 
 **Change:** Revised requirement C4.
 
@@ -35,23 +35,27 @@ Requirements not listed here were built exactly as written; the list is at the e
 
 **Reason:** Follows from removing login (above).
 
-## T64, Reset all data — 2026-12-10
+## Added Reset all data to start over (T64) — 2026-12-10
 
 **Change:** Added new requirement: Reset all data (transition T64, Home → About You).
+
+**Original:** Not in the specification.
 
 **Revised:** In Home's ⋯ menu, Reset all data asks for confirmation ("Erase everything?"), then deletes the goal, batches, log and containers from this device and starts setup again.
 
 **Reason:** Log out (F22) was the only way to start over. Without accounts, users (and testers resetting between sessions) still need one. It asks first because it can't be undone.
 
-## T14b, Back while editing a goal — 2026-12-10
+## Back from Daily Goal returns to where you came from (T14b) — 2026-12-10
 
 **Change:** Added new transition T14b (Daily Goal → previous screen).
+
+**Original:** Not in the specification.
 
 **Revised:** Back on Daily Goal while editing a saved goal returns to Home or Summary and discards unsaved changes. During first-launch setup, Back still goes to About You (T14).
 
 **Reason:** Figure 1 only had Back to About You, which made sense during setup but not when Daily Goal is opened from Home or Summary with Edit goal (T21, T53).
 
-## F30, F32, F34, T63, Add Ingredients — 2026-12-10
+## Ingredients are added one at a time, into a tray (F30, F32, F34, T63) — 2026-12-10
 
 **Change:** Revised requirements F30, F32 and F34; added transition T63.
 
@@ -61,7 +65,7 @@ Requirements not listed here were built exactly as written; the list is at the e
 
 **Reason:** With checkboxes, the selection and the batch were two separate lists: work was easy to lose with one Back, and an error on one food blocked the others. Adding each food as it's entered gives immediate feedback (the tray and running total update at once, I4), and the in-class request to "add several ingredients before saving" is still met, since the batch isn't saved until Weigh & Schedule.
 
-## Scan tab (not in the specification) — 2026-12-10
+## Removed the placeholder barcode Scan tab (not in the specification) — 2026-12-10
 
 **Change:** Removed a Scan tab from Add Ingredients. No requirement changed: F28 is built as written.
 
@@ -69,15 +73,17 @@ Requirements not listed here were built exactly as written; the list is at the e
 
 **Reason:** Barcode scanning needs a camera library and a barcode database or API, which conflicts with C1 and C2 (no server, no external calls, works offline). A tab that did nothing would also break I12 (only working controls look tappable). The Label tab already covers packaged foods by copying the nutrition label. It is recorded here because the tab was in the code until commit 19a3ad1.
 
-## T62, Load demo data — 2026-12-07
+## Added Load demo data for testers (T62) — 2026-12-07
 
 **Change:** Added new requirement: Load demo data (T62, Home).
+
+**Original:** Not in the specification.
 
 **Revised:** With no batches, Home's empty fridge offers Load demo data, which adds the two example recipes as batches with nothing logged.
 
 **Reason:** Lets a grader or tester reach the Batch, Close and Summary screens in one tap instead of building a batch first. It only appears when there are no batches, and it never marks food as eaten.
 
-## F14, Macros Explainer — 2026-12-12
+## Macros Explainer shows your own goal's numbers (F14) — 2026-12-12
 
 **Change:** Revised requirement F14.
 
@@ -87,7 +93,7 @@ Requirements not listed here were built exactly as written; the list is at the e
 
 **Reason:** Testers asked why macros matter. Their own numbers answer that better than a generic definition, and showing the split connects the 30/45/25 suggestion (F10) to grams.
 
-## F54, F55, S11 Log Other Food — 2026-12-12
+## Log Other Food gets a Label tab and stays on screen after logging (F54, F55, S11) — 2026-12-12
 
 **Change:** Revised requirements F54 and F55 (T58, T59).
 
@@ -97,7 +103,7 @@ Requirements not listed here were built exactly as written; the list is at the e
 
 **Reason:** Figure 1's S11 lists "Search | Label | Quick add", but F54–F55 only described two of them; the Label tab reuses the Add Ingredients form instead of a second implementation. A successful quick add also stays on S11, so it shares T59 rather than needing a new arrow.
 
-## F59, weekly section — 2026-12-13
+## Summary's week runs Monday to Sunday, with a chart and a table (F59) — 2026-12-13
 
 **Change:** Revised requirement F59 (built, though marked Nice).
 
@@ -107,7 +113,7 @@ Requirements not listed here were built exactly as written; the list is at the e
 
 **Reason:** "This week" needed a definition; Monday-first matches a calendar's work week. The per-day columns show at a glance which days went over, and the table keeps every value available without reading the chart (accessibility).
 
-## F56, T65–T67, Undo for removals — 2026-12-13
+## Undo for removed foods and ingredients (F56, T65–T67) — 2026-12-13
 
 **Change:** Revised requirement F56; added transitions T65, T66 and T67.
 
@@ -115,25 +121,29 @@ Requirements not listed here were built exactly as written; the list is at the e
 
 **Revised:** ✕ on a logged food (T60), on a New Batch ingredient (T28) or on an Add Ingredients tray chip (T63) removes it and shows "Removed [food]. Undo". Undo puts it back where it was (T65 on Log Other Food, T66 on New Batch, T67 on Add Ingredients). Ctrl+Z / ⌘Z does the same, and also undoes the last logged portion on the Batch screen (T46). Leaving the screen ends the chance to undo.
 
-**Reason:** Logging a portion already had Undo (F47), but removing had none, so one mistaken tap lost data. From lecture: reversible actions should happen immediately with a way back, rather than asking for confirmation every time. Undo uses the same command pattern as F47 (the removed item is kept as a memento). The shortcut never fires while typing in a field, so the browser's own text undo still works there.
+**Reason:** Logging a portion already had Undo (F47), but removing had none, so one mistaken tap lost data. Reversible actions should happen immediately with a way back, rather than asking for confirmation every time. Undo uses the same command pattern as F47 (the removed item is kept as a memento). The shortcut never fires while typing in a field, so the browser's own text undo still works there.
 
-## T68–T71, Redo — 2026-12-13
+## Redo puts back what Undo took back (T68–T71) — 2026-12-13
+
+**Original:** Not in the specification.
 
 **Change:** Added new transitions T68 (Batch), T69 (Log Other Food), T70 (New Batch) and T71 (Add Ingredients).
 
 **Revised:** After Undo, a "Took back 410 g. Redo" or "Put back Penne. Redo" line replaces the Undo. Redo does the undone action again (logs the same portion, or removes the same item), and offers Undo again. Ctrl+Y, Ctrl+Shift+Z or ⌘⇧Z does the same. It's a one-step redo: any other change on the screen clears it, as a new command clears a redo stack, and leaving the screen ends it.
 
-**Reason:** Lecture 9's undo design has both an undo and a redo stack, and its shortcut example handles Ctrl+Z and Ctrl+Y. Undo already kept what it reversed (a memento), so Redo reuses it.
+**Reason:** A standard undo design has both an undo and a redo stack, with Ctrl+Z and Ctrl+Y as the shortcuts. Undo already kept what it reversed (a memento), so Redo reuses it.
 
-## Suggested portion — 2026-12-13
+## Suggested next portion on the Batch screen (not in the specification) — 2026-12-13
+
+**Original:** Not in the specification.
 
 **Change:** Added new requirement: a suggested next portion on the Batch screen's By weight tab.
 
 **Revised:** Under the grams field, "Suggested: what's left ÷ 4 meals left" with a **Use 435 g** button. Meals left are the planned meals (days × meals per day) minus the portions logged from this batch, so the suggestion follows what was actually eaten. Tapping it fills the field; nothing is logged until Log portion. Once more portions are logged than planned, it suggests the rest of the batch. It replaces the planned portion, which used to show as greyed-out text inside the field.
 
-**Reason:** Mixed initiative (Lecture 12): the app suggests and the user decides, as with the 30/45/25 macro split (F10). A one-tap suggestion lets the user recognise the right amount instead of recalling it (Lecture 6). It also stops using placeholder text as information, since it disappeared as soon as the user started typing.
+**Reason:** Mixed initiative: the app suggests and the user decides, as with the 30/45/25 macro split (F10). A one-tap suggestion lets the user recognise the right amount instead of recalling it. It also stops using placeholder text as information, since it disappeared as soon as the user started typing.
 
-## F49, offer to close a finished batch — 2026-12-13
+## The app offers to close a batch once it's all logged (F49) — 2026-12-13
 
 **Change:** Revised requirement F49.
 
@@ -141,9 +151,9 @@ Requirements not listed here were built exactly as written; the list is at the e
 
 **Revised:** As before. In addition, once everything is logged (1% or less left), the logging card is replaced at the top of the screen by "All logged. Close [batch]?" with **Not yet** and **Close batch**. Not yet hides the offer until the batch is next opened.
 
-**Reason:** Lecture 13's "propose, and don't act unless told": at that point the user almost certainly wants to close the batch, but closing can't be undone, so the app asks and doesn't act on its own. Before, the close card sat below two other cards, and logging was impossible anyway.
+**Reason:** Propose, and don't act unless told: at that point the user almost certainly wants to close the batch, but closing can't be undone, so the app asks and doesn't act on its own. Before, the close card sat below two other cards, and logging was impossible anyway.
 
-## F21, bottom navigation reaches the screen edge — 2026-12-13
+## Bottom navigation tabs can be tapped down to the screen edge (F21) — 2026-12-13
 
 **Change:** Revised requirement F21 (bottom navigation).
 
@@ -151,9 +161,9 @@ Requirements not listed here were built exactly as written; the list is at the e
 
 **Revised:** As before, and the tab bar still floats above the bottom edge, but each tab's tap area runs down to the edge of the screen and across the gaps between tabs.
 
-**Reason:** Fitts' law and the barrier effect (Lecture 6): a target on the screen edge can't be overshot. A floating bar loses that advantage, because a thumb that lands below it hits nothing. Making the tap area reach the edge brings it back without changing the look.
+**Reason:** Fitts' law and the barrier effect: a target on the screen edge can't be overshot. A floating bar loses that advantage, because a thumb that lands below it hits nothing. Making the tap area reach the edge brings it back without changing the look.
 
-## Phone Back gesture — 2026-12-13
+## The phone's Back gesture works on every screen — 2026-12-13
 
 **Change:** Revised the Back-gesture design in Architecture ("The browser Back button").
 
@@ -163,7 +173,7 @@ Requirements not listed here were built exactly as written; the list is at the e
 
 **Reason:** Phone users expect Back to work on every screen, including Done-style screens. But a single accidental swipe on New Batch shouldn't throw away a half-built batch, and Back shouldn't trap users inside the app on Home.
 
-## I2, I11, visual redesign — 2026-12-12
+## Buttons use filled shapes instead of outlines in the redesign (I2, I11) — 2026-12-12
 
 **Change:** Revised requirements I2 and I11 with the visual redesign.
 
@@ -173,7 +183,7 @@ Requirements not listed here were built exactly as written; the list is at the e
 
 **Reason:** The redesign moved to a current mobile style (filled primary buttons, segmented controls, tinted chips). The in-class finding behind I2 ("draw a box around every button") was that buttons had to be recognisable as buttons; a filled or tinted shape does that at least as well as a thin outline. The finding behind I11 ("New batch wasn't prominent enough") is answered better by a filled button, plus a raised New batch tab. The 44 px size, the I12 rule and keyboard focus outlines (I9) are unchanged and are tested on every screen.
 
-## I7, I9, C4, test methods — 2026-12-13
+## Three manual checks are now automated tests (I7, I9, C4) — 2026-12-13
 
 **Change:** Revised the "How to test" column for I7, I9 and C4. The requirements themselves are unchanged.
 
@@ -187,7 +197,7 @@ Requirements not listed here were built exactly as written; the list is at the e
 
 **Reason:** The rubric asks for manual checks to be the exception. I7 and C4 turned out to be checkable by code. The Login screen that I9's plan started from no longer exists, and the focus check after Add was added after a screen-reader review found that focus jumped to the top. The same file also checks that every requirement in the specification is named by a test, so the coverage claimed in Testing.md can't silently go stale.
 
-## C5, Node version — 2026-11-20
+## Requires Node 22.12 or 24, not Node 20 (C5) — 2026-11-20
 
 **Change:** Revised requirement C5.
 
@@ -197,7 +207,7 @@ Requirements not listed here were built exactly as written; the list is at the e
 
 **Reason:** Our test runner, Vitest 5, supports Node 22.12+, 24 and 26+ only, so Node 20 and the odd-numbered Node 25 are outside what it supports. `package.json` declares this in `engines`.
 
-## F6, About You sets the presets — 2026-12-13
+## About You sets the Daily Goal presets (F6) — 2026-12-13
 
 **Change:** Revised requirement F6.
 
@@ -207,7 +217,7 @@ Requirements not listed here were built exactly as written; the list is at the e
 
 **Reason:** What we found while testing: About You asked for height, weight and sex, but nothing used the answers, so every user saw the same Daily Goal screen. We first added a separate suggestion card with a "Use" button, then folded the suggestion into the presets. That leaves one fewer control on the screen, and the preset users already tap becomes personal.
 
-## F37, F38, D2, picking which days you'll eat — 2026-12-14
+## Removed picking which weekdays you'll eat (F37, F38, D2) — 2026-12-14
 
 **Change:** Removed requirement F38 and the weekday buttons on Weigh & Schedule. Revised requirements F37 and D2. Added "Planned through …" on Home, the Batch screen and Summary.
 
@@ -231,7 +241,9 @@ Requirements not listed here were built exactly as written; the list is at the e
 - **What's left.** Removing them leaves one clear choice, the start date. That's enough to show when a batch should be finished, which is now visible everywhere the batch appears.
 - **Skipping a day is simple.** If you skip a day, you just don't log that day.
 
-## T72–T74, editing your details after setup — 2026-12-14
+## T72–T74, editing your details after setup — 2026-12-14## Edit your details after setup (T72–T74) — 2026-12-14
+
+**Original:** Not in the specification.
 
 **Change:** Added new requirement: editing height, weight, age and sex after setup. Added transitions T72 (Daily Goal → About You), T73 (save details, back to Daily Goal) and T74 (Back to Daily Goal without saving).
 
@@ -249,7 +261,7 @@ Requirements not listed here were built exactly as written; the list is at the e
 - **Why it matters now:** since About You sets the presets (F6, above), stale details give stale suggestions. Someone who loses 15 lb over a semester would keep seeing a Maintain goal for their old weight.
 - **Why from Daily Goal:** the details only affect the goal, so the link sits where that effect is visible, rather than in a settings page.
 
-## T75, changing an ingredient's amount — 2026-12-14
+## Change an ingredient's grams after adding it (T75) — 2026-12-14
 
 **Change:** Added new requirement: changing the grams of an ingredient already in the batch. Added transition T75 (Add Ingredients).
 
@@ -263,7 +275,7 @@ Requirements not listed here were built exactly as written; the list is at the e
 
 **Reason:** Found in team testing. After adding a food, there was no way to correct its amount. Typing it again doubled it, and the only fix was ✕ and adding it again, which nobody would guess. Weighing mistakes are common, since ingredients are weighed one by one in the kitchen. Correcting one should be one tap on the food, which also means the row tells you what's already in the pot.
 
-## F48, saving a container inside the Container tab — 2026-12-14
+## Save a container from inside the Container tab (F48) — 2026-12-14
 
 **Change:** Revised where requirement F48 appears on the Batch screen. What it does is unchanged.
 
@@ -281,7 +293,7 @@ Requirements not listed here were built exactly as written; the list is at the e
 - **Why not just move the card up.** Moving it above Log a portion would have pushed the everyday action down for a form used once.
 - **What we built.** Putting the form where it's needed keeps logging at the top, and makes setting up a container the first step of logging with one.
 
-## F37, removing the start date — 2026-12-14
+## Removed the start date: a batch starts the day it's saved (F37, T39) — 2026-12-14
 
 **Change:** Revised requirement F37 again, after the weekday entry above. Removed transition T39 (pick start date) and the "When you'll eat it" section on Weigh & Schedule, which is renamed **Weigh Batch** (S7).
 
@@ -300,4 +312,4 @@ Requirements not listed here were built exactly as written; the list is at the e
 
 ## Requirements built as specified
 
-Every other requirement in the specification was built as written: F7–F13, F15–F20, F23–F29, F31, F33, F35, F36, F39–F48, F50–F53, F57, F58, D1 (less the account, see Login), D3–D7, I1, I3–I10, I12, I13 and C1–C3. [Testing.md](Testing.md) maps each one to its tests, and `tests/unit/docs.test.ts` fails if any requirement in the specification loses its named test.
+Every other requirement in the specification was built as written: F7–F13, F15–F20, F23–F29, F31, F33, F35, F36, F39–F47, F50–F53, F57, F58, D1 (less the account, see Login), D3–D7, I1, I3–I10, I12, I13 and C1–C3. [Testing.md](Testing.md) maps each one to its tests, and `tests/unit/docs.test.ts` fails if any requirement in the specification loses its named test.
