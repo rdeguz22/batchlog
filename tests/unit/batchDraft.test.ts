@@ -178,7 +178,7 @@ describe('F35–F36 weigh the batch', () => {
 
   it('F36: a reading at or below the pot blocks Save batch', () => {
     expect(saveReason(readyDraft({ scaleReading: 1850 }))).toBe(
-      'The scale reading must be more than the pot weight.',
+      'The scale reading must be more than the large pot (1,850 g).',
     );
     expect(saveReason(readyDraft({ scaleReading: NaN }))).toBe('Enter the scale reading to save.');
   });
@@ -290,7 +290,7 @@ describe('F49–F50 closing a batch', () => {
     timestamp: '2026-11-14T12:00:00.000Z',
   });
 
-  it('F49: closeBatch() marks it closed with today’s date and keeps the log', () => {
+  it('F49: closeBatch() marks it closed with today’s date', () => {
     expect(closeBatch(testBatch(), TODAY)).toMatchObject({ closed: true, closedDate: TODAY });
   });
 

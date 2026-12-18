@@ -3,6 +3,8 @@
 import { expect, test, type Page } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
+  // A fixed day (a Monday), so dates and the week chart don't depend on when the tests run.
+  await page.clock.setFixedTime(new Date(2026, 11, 14, 12));
   await page.addInitScript(() => {
     if (localStorage.getItem('batchlog')) return;
     const goal = { calories: 2600, protein: 195, carbs: 293, fat: 72 };
@@ -87,6 +89,28 @@ test('F33 on S11: a label food is logged and can be found in search afterwards',
   await expect(page.getByRole('button', { name: 'Add Greek yogurt', exact: true })).toBeVisible();
 });
 
+test('F33 on S11: after fixing one field, the error names the field that is still wrong', async ({
+  page,
+}) => {
+  await page.getByRole('tab', { name: 'Label' }).click();
+  await page.getByLabel('Food name').fill('Granola');
+  await page.getByLabel('Serving size (g)').fill('0');
+  await page.getByRole('button', { name: 'Save and log' }).click();
+  await expect(page.getByRole('alert')).toHaveText(
+    'Enter the serving size in grams (more than 0).',
+  );
+  await page.getByLabel('Serving size (g)').fill('40');
+  await page.getByLabel('Calories').fill('-1');
+  await page.getByRole('button', { name: 'Save and log' }).click();
+  await expect(page.getByRole('alert')).toHaveText('Enter calories per serving (0 or more).');
+});
+
+test('F55: a mistyped huge quick add is refused with a message', async ({ page }) => {
+  await quickAdd(page, 'Typo', '1e9');
+  await expect(page.getByRole('alert')).toHaveText('Enter 10,000 kcal or less.');
+  await expect(tray(page)).not.toContainText('Typo');
+});
+
 test('F56: ✕ removes a logged food and lowers the total', async ({ page }) => {
   await quickAdd(page, 'Granola bar', '190');
   await quickAdd(page, 'Latte', '120');
@@ -94,6 +118,18 @@ test('F56: ✕ removes a logged food and lowers the total', async ({ page }) => 
   await page.getByRole('button', { name: 'Remove Granola bar' }).click();
   await expect(page.getByRole('button', { name: 'Remove Granola bar' })).toHaveCount(0);
   await expect(page.getByText('120 kcal', { exact: true })).toBeVisible();
+});
+
+test('F56 / T65: removing a food, or Undo, keeps what is half typed in Quick add', async ({
+  page,
+}) => {
+  await quickAdd(page, 'Granola bar', '190');
+  await page.getByLabel('Name').fill('Latte');
+  await page.getByRole('button', { name: 'Remove Granola bar' }).click();
+  await expect(page.getByLabel('Name')).toHaveValue('Latte');
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(tray(page)).toContainText('Granola bar 190 kcal');
+  await expect(page.getByLabel('Name')).toHaveValue('Latte');
 });
 
 test('food logged here counts on Home and survives a reload', async ({ page }) => {

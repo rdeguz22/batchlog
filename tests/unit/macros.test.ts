@@ -52,6 +52,10 @@ describe('F12 goal validation', () => {
     expect(validateGoal({ ...ok, calories: 999 })).toMatchObject({ ok: false, field: 'calories' });
     expect(validateGoal({ ...ok, calories: 6001 })).toMatchObject({ ok: false, field: 'calories' });
   });
+  it('accepts exactly 1,000 and 6,000 kcal, the ends of the range', () => {
+    expect(validateGoal({ ...ok, calories: 1000 }).ok).toBe(true);
+    expect(validateGoal({ ...ok, calories: 6000 }).ok).toBe(true);
+  });
   it('rejects a blank or negative macro', () => {
     expect(validateGoal({ ...ok, protein: NaN })).toMatchObject({ ok: false, field: 'protein' });
     expect(validateGoal({ ...ok, fat: -5 })).toMatchObject({ ok: false, field: 'fat' });

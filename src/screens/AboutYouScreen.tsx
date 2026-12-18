@@ -73,6 +73,7 @@ export function AboutYouScreen({ state, dispatch }: ScreenProps) {
             <input
               id="height"
               type="number"
+              step="any"
               inputMode="numeric"
               min={36}
               max={96}
@@ -86,6 +87,7 @@ export function AboutYouScreen({ state, dispatch }: ScreenProps) {
             <input
               id="weight"
               type="number"
+              step="any"
               inputMode="numeric"
               min={50}
               max={600}
@@ -99,6 +101,7 @@ export function AboutYouScreen({ state, dispatch }: ScreenProps) {
             <input
               id="age"
               type="number"
+              step="any"
               inputMode="numeric"
               min={13}
               max={110}

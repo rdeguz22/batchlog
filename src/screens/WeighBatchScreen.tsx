@@ -11,6 +11,7 @@ import {
   OTHER_POT,
   saveReason,
 } from '../model/batchDraft';
+import { systemClock } from '../model/clock';
 import { allFoods, POTS } from '../model/foodRepository';
 import { batchTotals } from '../model/nutrition';
 import { validateWeigh } from '../model/validate';
@@ -19,7 +20,7 @@ import './batchFlow.css';
 
 // S7 Weigh Batch (F35–F41). The cooked weight updates as the user types. The batch starts on
 // the day it is saved (F37).
-export function WeighScheduleScreen({ state, dispatch }: ScreenProps) {
+export function WeighBatchScreen({ state, dispatch }: ScreenProps) {
   const [details, setDetails] = useState(false); // T40, view-only
   const today = useToday();
   const draft = state.ui.batchDraft;
@@ -33,9 +34,11 @@ export function WeighScheduleScreen({ state, dispatch }: ScreenProps) {
   const totals = batchTotals(draft.ingredients, allFoods(state.data.customFoods));
   const weighError =
     Number.isFinite(reading) && reading > 0 && Number.isFinite(pot)
-      ? validateWeigh(reading, pot)
+      ? validateWeigh(reading, pot, draftPotName(draft))
       : null;
-  const reason = saveReason(draft);
+  const weighFailed = weighError !== null && !weighError.ok;
+  // The reading error already shows by the cooked weight, so the footer doesn't repeat it.
+  const reason = weighFailed ? '' : saveReason(draft);
 
   return (
     <main className="flow">
@@ -60,6 +63,7 @@ export function WeighScheduleScreen({ state, dispatch }: ScreenProps) {
         <span className="flow-label">Scale reading (g)</span>
         <input
           type="number"
+          step="any"
           inputMode="numeric"
           min={1}
           data-action="T38"
@@ -106,6 +110,7 @@ export function WeighScheduleScreen({ state, dispatch }: ScreenProps) {
           <span className="flow-label">Container weight (g)</span>
           <input
             type="number"
+            step="any"
             inputMode="numeric"
             min={0}
             data-action="T38"
@@ -163,9 +168,7 @@ export function WeighScheduleScreen({ state, dispatch }: ScreenProps) {
           <>
             <p className="flow-big">– g</p>
             {weighError && !weighError.ok ? (
-              <ErrorMessage
-                message={`The scale reading must be more than the ${draftPotName(draft)} (${fmt(pot)} g).`}
-              />
+              <ErrorMessage message={weighError.message} />
             ) : (
               <p className="flow-muted">Enter the scale reading to see the cooked weight.</p>
             )}
@@ -179,9 +182,9 @@ export function WeighScheduleScreen({ state, dispatch }: ScreenProps) {
           type="button"
           className="flow-primary"
           data-action="T41"
-          disabled={!!reason}
+          disabled={!!reason || weighFailed}
           aria-describedby={reason ? 'save-reason' : undefined}
-          onClick={() => dispatch({ type: 'T41', id: `batch-${Date.now()}`, today })}
+          onClick={() => dispatch({ type: 'T41', id: `batch-${systemClock().getTime()}`, today })}
         >
           Save batch
         </button>

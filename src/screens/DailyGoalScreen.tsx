@@ -90,6 +90,7 @@ export function DailyGoalScreen({ state, dispatch }: ScreenProps) {
           <input
             id="calories"
             type="number"
+            step="any"
             inputMode="numeric"
             placeholder={String(presets.Maintain)}
             value={draft.calories}
@@ -105,8 +106,8 @@ export function DailyGoalScreen({ state, dispatch }: ScreenProps) {
               <input
                 id={field}
                 type="number"
+                step="any"
                 inputMode="numeric"
-                min={0}
                 value={draft[field]}
                 onChange={(e) => dispatch({ type: 'T11', field, value: e.target.value })}
               />

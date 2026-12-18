@@ -68,6 +68,19 @@ describe('S5 New Batch', () => {
     expect(away.ui.batchDraft!.ingredients.map((i) => i.food)).toEqual(['Penne']);
   });
 
+  it('F26 / T29b: Next is refused with a name but no ingredient, or the other way round', () => {
+    const nameOnly = run(home(), { type: 'T18' }, { type: 'T26', patch: { name: 'Chili' } });
+    expect(appReducer(nameOnly, { type: 'T29' })).toBe(nameOnly);
+    const foodOnly = run(
+      home(),
+      { type: 'T18' },
+      { type: 'T27' },
+      { type: 'T33', food: 'Penne', state: 'dry', grams: 500 },
+      { type: 'T35' },
+    );
+    expect(appReducer(foodOnly, { type: 'T29' })).toBe(foodOnly);
+  });
+
   it('F26 / T29b: Next is refused without a name and an ingredient', () => {
     const s = run(home(), { type: 'T18' });
     expect(appReducer(s, { type: 'T29' })).toBe(s);
@@ -229,7 +242,7 @@ describe('S6 Add Ingredients', () => {
     expect(s.ui.errors.label).toBe('Enter the serving size in grams (more than 0).');
   });
 
-  it('F34: Back reopens New Batch; a grams row that was never added is dropped', () => {
+  it('F34: Back reopens New Batch', () => {
     const s = run(adding(), { type: 'T37' });
     expect(s.ui.screen).toBe('S5');
     expect(s.ui.batchDraft!.ingredients).toEqual([]);
@@ -262,7 +275,7 @@ describe('S7 Weigh Batch', () => {
     );
     expect(s.ui.screen).toBe('S7');
     expect(s.data.batches).toEqual([]);
-    expect(s.ui.errors.save).toBe('The scale reading must be more than the pot weight.');
+    expect(s.ui.errors.save).toBe('The scale reading must be more than the large pot (1,850 g).');
   });
 
   it('F40: Save batch saves it at 100% and opens its Batch screen', () => {
@@ -347,6 +360,14 @@ describe('S8 Batch', () => {
     expect(s.data.containers).toEqual([{ name: 'Glass', emptyWeight: 350, fullWeight: 750 }]);
     expect(s.ui).toMatchObject({ logTab: 'container', selectedContainer: 'Glass' });
     expect(s.ui.notice).toBe('Saved Glass. It holds 400 g.');
+  });
+
+  it('F48: a container with decimal weights is confirmed in whole grams', () => {
+    const s = run(onBatch(), {
+      type: 'T47',
+      container: { name: 'Box', emptyWeight: 350.4, fullWeight: 550.6 },
+    });
+    expect(s.ui.notice).toBe('Saved Box. It holds 200 g.'); // not 200.20000000000002 g
   });
 
   it('F48: an invalid container saves nothing and shows why', () => {

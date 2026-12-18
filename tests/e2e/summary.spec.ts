@@ -4,6 +4,8 @@
 import { expect, test, type Page } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
+  // A fixed day (a Monday), so dates and the week chart don't depend on when the tests run.
+  await page.clock.setFixedTime(new Date(2026, 11, 14, 12));
   await page.addInitScript(() => {
     if (localStorage.getItem('batchlog')) return;
     const goal = { calories: 2600, protein: 195, carbs: 293, fat: 72 };

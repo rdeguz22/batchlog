@@ -23,7 +23,7 @@ This is the fastest way to try BatchLog: open it on a phone or in a browser's de
 | Git     | any recent version                                 | `git --version`  |
 | Browser | current Chrome, Safari or Firefox                  |                  |
 
-Node 25, Node 20 and older **are not supported**: our test runner (Vitest 5) doesn't support them, and `npm install` prints an `EBADENGINE` warning. If you use [nvm](https://github.com/nvm-sh/nvm), `nvm install 24 && nvm use 24` sets up the right version. Otherwise, download Node 24 LTS from [nodejs.org](https://nodejs.org/).
+Node 25, Node 20 and older **are not supported**: our test runner (Vitest 5) doesn't support them, and `npm install` prints an `EBADENGINE` warning. **Node 26** is newer than our testing, so `npm install` also warns on it; please use Node 24. If you use [nvm](https://github.com/nvm-sh/nvm), `nvm install 24 && nvm use 24` sets up the right version. Otherwise, download Node 24 from [nodejs.org](https://nodejs.org/) (under "Previous releases" if the site offers 26 first).
 
 ### 2. Install and start
 
@@ -84,12 +84,12 @@ The build is static files only. Any static host can serve `dist/`.
 ## Running the tests
 
 ```bash
-npm test                   # 230 unit tests (Vitest), about 1 second
-npx playwright install     # once: downloads Chromium and WebKit for the browser tests
-npm run e2e                # 86 end-to-end tests in Chromium and WebKit, 172 runs, about 2 minutes
+npm test                   # 257 unit tests (Vitest), about 1 second
+npx playwright install chromium webkit   # once: downloads the two test browsers
+npm run e2e                # 93 end-to-end tests in Chromium and WebKit, 186 runs, about 2 minutes
 ```
 
-`npm run e2e` starts the dev server itself if one isn't already running. A full pass ends with `Tests 230 passed (230)` for `npm test` and `172 passed` for `npm run e2e`.
+`npm run e2e` starts the dev server itself if one isn't already running. A full pass ends with `Tests 257 passed (257)` for `npm test` and `186 passed` for `npm run e2e`.
 
 Other checks:
 
@@ -105,9 +105,9 @@ npm run typecheck          # TypeScript
 
 | Problem                                             | What to do                                                                                                                                                                                                                                                                           |
 | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Wrong Node version**                              | On Node 25 or 20, `npm install` prints `EBADENGINE` and the tests may not run. Switch to Node 24 (see Prerequisites).                                                                                                                                                                |
+| **Wrong Node version**                              | On Node 26, 25 or 20, `npm install` prints `EBADENGINE` and the tests may not run. Switch to Node 24 (see Prerequisites).                                                                                                                                                            |
 | **Port 5173 already in use**                        | Vite picks the next free port (5174 …); use the address it prints. `npm run e2e` expects port 5173, so stop the other server first.                                                                                                                                                  |
-| **`Executable doesn't exist` from Playwright**      | The test browsers aren't installed. Run `npx playwright install` once. On Linux, `npx playwright install --with-deps` also installs the system libraries.                                                                                                                            |
+| **`Executable doesn't exist` from Playwright**      | The test browsers aren't installed. Run `npx playwright install chromium webkit` once. On Linux, add `--with-deps` to also install the system libraries.                                                                                                                             |
 | **The hosted link shows an older version or a 404** | It is published from `main` only, after CI passes. Check the latest run under the repository's **Actions** tab; a failed test stops the deploy on purpose. A 404 means GitHub Pages isn't turned on (Settings → Pages → Source: GitHub Actions). The local setup above always works. |
 | **Data seems to have vanished**                     | Data is saved in that browser's localStorage only. A different browser, a private window or clearing site data starts fresh. This is by design (no server); see README → Known limitations.                                                                                          |
 | **A red line says changes can't be saved**          | The browser is blocking storage (some private modes do). The app still works, but nothing is kept after closing the tab.                                                                                                                                                             |

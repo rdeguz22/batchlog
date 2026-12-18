@@ -164,18 +164,14 @@ test.describe('Home', () => {
   test('F58: examples show until the first batch; then recent batches show the date made', async ({
     page,
   }) => {
+    await page.clock.setFixedTime(new Date(2026, 11, 14, 12)); // the browser's "today"
     await returning(page);
     await page.goto('./');
     await expect(page.getByRole('heading', { name: 'Start from an example' })).toBeVisible();
     await page.locator('[data-action="T62"]').click();
     await expect(page.getByRole('heading', { name: 'Start from an example' })).toBeHidden();
     await expect(page.getByRole('heading', { name: 'Recent batches' })).toBeVisible();
-    const made = new Date().toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-    });
-    await expect(page.getByText(`Made ${made} · Reuse batch`).first()).toBeVisible();
+    await expect(page.getByText('Made Dec 14, 2026 · Reuse batch').first()).toBeVisible();
   });
 });
 
@@ -293,4 +289,13 @@ test.describe('your details after setup (T72–T74)', () => {
     await page.goBack();
     await expect(page.getByRole('heading', { name: 'Daily Goal' })).toBeVisible();
   });
+});
+
+test('D6: Home rolls over to the new day at midnight while it stays open', async ({ page }) => {
+  await returning(page);
+  await page.clock.install({ time: new Date(2026, 11, 17, 23, 59, 30) });
+  await page.goto('./');
+  await expect(page.getByText('Thursday, December 17')).toBeVisible();
+  await page.clock.runFor(60_000);
+  await expect(page.getByText('Friday, December 18')).toBeVisible();
 });

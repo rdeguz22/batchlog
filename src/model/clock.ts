@@ -1,8 +1,5 @@
-// The current time comes from here so tests can fix the date (D6, F37).
+// Every read of the current time goes through here, so there is one place that knows about
+// the real clock; useToday takes a Clock, and the browser tests fix the date with page.clock.
 export type Clock = () => Date;
 
 export const systemClock: Clock = () => new Date();
-
-export function fixedClock(date: Date): Clock {
-  return () => new Date(date.getTime());
-}

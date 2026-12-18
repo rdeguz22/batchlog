@@ -31,7 +31,10 @@ export function macroCalories({ protein, carbs, fat }: Macros): number {
 export function macroCheck(goal: Goal): { diff: number; message: string | null } {
   const diff = Math.round(macroCalories(goal) - goal.calories);
   if (Math.abs(diff) <= 100) return { diff, message: null };
-  return { diff, message: `${Math.abs(diff)} kcal ${diff > 0 ? 'over' : 'under'} your goal` };
+  return {
+    diff,
+    message: `${Math.abs(diff).toLocaleString('en-US')} kcal ${diff > 0 ? 'over' : 'under'} your goal`,
+  };
 }
 
 // The share of calories from each macro, e.g. 210/315/78 g -> about 0.30/0.45/0.25.

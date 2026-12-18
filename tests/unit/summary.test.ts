@@ -1,5 +1,5 @@
 // Summary (S10, F52, F53, F59): today's totals and portions, the week, and opening batches.
-// Dates are fixed local dates rather than "now", so these pass on any day (the mocked clock).
+// Dates are fixed local dates rather than "now", so these pass on any day.
 import { describe, expect, it } from 'vitest';
 import { emptyData } from '../../src/model/storage';
 import { dailyTotals, entriesOn, weekOf, weeklyTotals } from '../../src/model/totals';
@@ -42,7 +42,7 @@ describe('F52 / D6 today on Summary', () => {
   });
 });
 
-describe('F59 weeklyTotals() with a mocked clock', () => {
+describe('F59 weeklyTotals() with fixed dates', () => {
   it('the week is Monday to Sunday around the given day', () => {
     expect(weekOf(WED)).toEqual([
       '2026-11-16',

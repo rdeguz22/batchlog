@@ -80,7 +80,10 @@ async function tour(page: Page, check: Check) {
 test.describe('every screen', () => {
   for (const scheme of ['light', 'dark'] as const) {
     test(`has no automatic WCAG 2.1 AA violations (${scheme} theme)`, async ({ page }) => {
-      await page.emulateMedia({ colorScheme: scheme });
+      test.slow(); // axe runs on every screen of the tour
+      // Without motion each screen is checked as it settles: mid-animation, faded text can
+      // fail colour contrast for a moment.
+      await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
       await tour(page, async (p, screen) => {
         const { violations } = await new AxeBuilder({ page: p })
           .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])

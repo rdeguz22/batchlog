@@ -67,25 +67,25 @@ stateDiagram-v2
 
 These self-transitions update the screen without leaving it. **[error]** means invalid input: the data is unchanged and an inline error explains how to fix it (I6).
 
-| Screen               | Transitions                                                                                                                                                                                                    |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| S3 Daily Goal        | T9 pick preset · T10 enter calories (macros auto-fill) · T11 edit a macro · T12 invalid goal [error]                                                                                                           |
-| S4 Home              | T17 toggle macros panel · T62 load demo data                                                                                                                                                                   |
-| S5 New Batch         | T26 change name / days / meals per day · T28 remove ingredient · T29b Next disabled [shows reason] · T66 undo remove ingredient · T70 redo remove ingredient                                                   |
-| S6 Add Ingredients   | T31 switch Search / Label tab · T32 search · T33 add a food with its grams · T34 switch raw / cooked / dry · T36 save label food [error] · T63 remove ingredient from tray · T67 undo remove · T71 redo remove · T75 change an ingredient's grams |
-| S7 Weigh Batch       | T38 enter scale reading / pot [error] · T40 toggle details                      |
-| S8 Batch             | T43 switch log tab · T44 log portion · T45 invalid portion [error] · T46 undo · T47 save container [error] · T68 redo log portion                                                                              |
-| S11 Log Other Food   | T57 switch tab / search · T58 add food · T59 quick add [error] · T60 remove item · T65 undo remove item · T69 redo remove item                                                                                 |
-| S2, S9, S10, S12     | None: these screens only lead elsewhere.                                                                                                                                                                       |
+| Screen             | Transitions                                                                                                                                                                                                                                       |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| S3 Daily Goal      | T9 pick preset · T10 enter calories (macros auto-fill) · T11 edit a macro · T12 invalid goal [error]                                                                                                                                              |
+| S4 Home            | T17 toggle macros panel · T62 load demo data                                                                                                                                                                                                      |
+| S5 New Batch       | T26 change name / days / meals per day · T28 remove ingredient · T29b Next disabled [shows reason] · T66 undo remove ingredient · T70 redo remove ingredient                                                                                      |
+| S6 Add Ingredients | T31 switch Search / Label tab · T32 search · T33 add a food with its grams · T34 switch raw / cooked / dry · T36 save label food [error] · T63 remove ingredient from tray · T67 undo remove · T71 redo remove · T75 change an ingredient's grams |
+| S7 Weigh Batch     | T38 enter scale reading / pot [error] · T40 toggle details                                                                                                                                                                                        |
+| S8 Batch           | T43 switch log tab · T44 log portion · T45 invalid portion [error] · T46 undo · T47 save container [error] · T68 redo log portion                                                                                                                 |
+| S11 Log Other Food | T57 switch tab / search · T58 add food · T59 quick add [error] · T60 remove item · T65 undo remove item · T69 redo remove item                                                                                                                    |
+| S2, S9, S10, S12   | None: these screens only lead elsewhere.                                                                                                                                                                                                          |
 
 ## The phone's Back gesture
 
 Back sends the same transition as the screen's own Back, Done or Got it button (`src/hooks/useHashBack.ts`):
 
-| Screen                           | Back gesture sends                                                       |
-| -------------------------------- | ------------------------------------------------------------------------ |
-| S2 About You                     | T74 back to Daily Goal when editing your details; during setup, leaves the app |
-| S3 Daily Goal                    | T14 during setup, T14b when editing a saved goal                         |
-| S6, S7, S8, S9, S11, S12         | T37, T42, T49, T50, T61, T16                                             |
-| S5 New Batch                     | Nothing: Back is ignored, so a stray swipe can't throw the draft away    |
-| S4 Home, S10 Summary             | Leaves the app, as Back does on any site's first page                  |
+| Screen                   | Back gesture sends                                                             |
+| ------------------------ | ------------------------------------------------------------------------------ |
+| S2 About You             | T74 back to Daily Goal when editing your details; during setup, leaves the app |
+| S3 Daily Goal            | T14 during setup, T14b when editing a saved goal                               |
+| S6, S7, S8, S9, S11, S12 | T37, T42, T49, T50, T61, T16                                                   |
+| S5 New Batch             | Nothing: Back is ignored, so a stray swipe can't throw the draft away          |
+| S4 Home, S10 Summary     | Leaves the app, as Back does on any site's first page                          |

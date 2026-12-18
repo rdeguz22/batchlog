@@ -14,9 +14,9 @@ export function planText(days: number, mealsPerDay: number, totalKcal: number): 
   return `${meals} meal${meals === 1 ? '' : 's'}, about ${fmt(totalKcal / meals)} kcal each`;
 }
 
-// F35: cookedWeight(4000, 1850) -> 2150
+// F35: cookedWeight(4000, 1850) -> 2150. Rounded, so every gram count in a batch is a whole number.
 export function cookedWeight(scaleReading: number, potWeight: number): number {
-  return scaleReading - potWeight;
+  return Math.round(scaleReading - potWeight);
 }
 
 // F35: perMeal(2150, 5) -> 430
@@ -48,6 +48,7 @@ export function logPortion(
   method: LogMethodId,
   now: Date,
 ): { ok: true; entry: LogEntry } | Extract<ValidationResult, { ok: false }> {
+  grams = Math.round(grams); // whole grams, like ingredients, so what's logged is what's shown
   const check = validatePortion(grams, gramsLeft(batch, log));
   if (!check.ok) return check;
   const v = portionValues(batch, grams);
@@ -77,10 +78,10 @@ export function suggestedPortion(
   log: LogEntry[],
 ): { grams: number; mealsLeft: number } | null {
   const left = gramsLeft(batch, log);
-  if (left <= 0) return null;
   const portions = log.filter((e) => e.batchId === batch.id).length;
   const mealsLeft = Math.max(1, batch.days * batch.mealsPerDay - portions);
-  return { grams: Math.round(left / mealsLeft), mealsLeft };
+  const grams = Math.round(left / mealsLeft);
+  return grams > 0 ? { grams, mealsLeft } : null; // never suggest "Use 0 g", which can't be logged
 }
 
 // Everything (or all but crumbs, 1% or less) is logged: the Batch screen offers to close it.

@@ -6,13 +6,13 @@ This guide covers how to run the tests, what they cover (requirement by requirem
 
 ## How to run the tests
 
-Use Node 24, or 22.12 or newer (see [Instructions.md](Instructions.md)). From the project folder:
+Use Node 24, or 22.12 or newer in the 22 line (see [Instructions.md](Instructions.md)). From the project folder:
 
 ```bash
 npm install
-npm test                   # 230 unit tests (Vitest), about 1 second
-npx playwright install     # once: downloads Chromium and WebKit for the browser tests
-npm run e2e                # 86 end-to-end tests × 2 browsers = 172 runs (Playwright), about 2 minutes
+npm test                   # 257 unit tests (Vitest), about 1 second
+npx playwright install chromium webkit   # once: downloads the two test browsers
+npm run e2e                # 93 end-to-end tests × 2 browsers = 186 runs (Playwright), about 2 minutes
 ```
 
 `npm run e2e` starts the dev server itself if one isn't already running on port 5173.
@@ -27,15 +27,15 @@ npm run e2e                # 86 end-to-end tests × 2 browsers = 172 runs (Playw
 | `npx playwright test --headed`                  | Watch the browser while the tests run                                                                                   |
 | `npm run lint` and `npm run typecheck`          | Code style (ESLint, Prettier) and types (TypeScript)                                                                    |
 
-**Continuous integration.** GitHub Actions (`.github/workflows/ci.yml`) runs exactly this on every push to `main` and every pull request: `npm ci`, lint, typecheck, unit tests with coverage, the production build, then every end-to-end test in both browsers. A failing run attaches the Playwright HTML report and the coverage report as downloadable artifacts. On `main`, a second job publishes the build to GitHub Pages only if every check passed, so the hosted app is always a tested build.
+**Continuous integration.** GitHub Actions (`.github/workflows/ci.yml`) runs exactly this on every push to `main` and every pull request: `npm ci`, lint, typecheck, unit tests with coverage, the production build, then every end-to-end test in both browsers. A failing run attaches the Playwright HTML report and the coverage report as downloadable artifacts. On `main`, a second job publishes the build to GitHub Pages only if every check passed, so the hosted app is always built from code that passed every test. (The browser tests run against the dev server, and the build step checks that the same code also builds; C1 below covers the built site by hand.)
 
 ### Reading the results
 
-- **Vitest** ends with `Test Files 16 passed (16)` and `Tests 230 passed (230)`. A failure prints the test's name, which starts with its requirement ID, then the expected and received values and the line that failed.
-- **Playwright** prints one line per test and browser, and ends with `172 passed`. A failure names the browser and the test, says which element didn't appear or didn't match, and saves a screenshot and a trace to `test-results/`. `npx playwright show-report` opens the HTML report; `npx playwright show-trace <file>` replays a failed test step by step.
+- **Vitest** ends with `Test Files 16 passed (16)` and `Tests 257 passed (257)`. A failure prints the test's name, which starts with its requirement ID, then the expected and received values and the line that failed.
+- **Playwright** prints one line per test and browser, and ends with `186 passed`. A failure names the browser and the test, says which element didn't appear or didn't match, and saves a screenshot and a trace to `test-results/`. `npx playwright show-trace test-results/<test>/trace.zip` replays a failed test step by step. In CI, the HTML report and `test-results/` are attached to a failed run.
 - **Accessibility failures** list each WCAG rule broken, the screen it happened on and the element, e.g. `label-content-name-mismatch: ... on Daily Goal`.
 - **Coverage:**
-  - Statements 88%, branches 83%, functions 92%, lines 92%.
+  - Statements 90%, branches 86%, functions 93%, lines 93%.
   - It covers `src/model`, `src/state` and the Back-gesture mapping.
   - The React screens aren't in this report because they are tested in real browsers by the end-to-end tests instead.
   - The uncovered lines are mostly defensive branches, such as a batch that no longer exists.
@@ -50,8 +50,8 @@ Unit files are in `tests/unit/`, end-to-end (e2e) files in `tests/e2e/`. Each ta
 
 | ID  | Requirement (short)                                                          | Tested in                                                                  | Example test                                                                          |
 | --- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| F6  | Save & next stores the profile (all optional)                                | `appReducer.test.ts`,, `goalSuggest.test.ts`, `smoke.spec.ts`              | F6: Save & next stores the profile, blanks included, and opens Daily Goal             |
-| F7  | Skip saves nothing                                                           | `appReducer.test.ts`                                                       | F7: Skip opens Daily Goal and saves nothing                                           |
+| F6  | Save & next stores the profile (all optional)                                | `appReducer.test.ts`, `goalSuggest.test.ts`, `smoke.spec.ts`               | F6: Save & next stores the profile, blanks included, and opens Daily Goal             |
+| F7  | Skip saves nothing                                                           | `appReducer.test.ts`, `smoke.spec.ts`                                      | F7: Skip opens Daily Goal and saves nothing                                           |
 | F8  | Back during setup keeps entries                                              | `appReducer.test.ts`, `smoke.spec.ts`                                      | goes back a setup step from Daily Goal and keeps About You's entries (F8)             |
 | F9  | Presets fill the goal and highlight                                          | `goalDraft.test.ts`, `macros.test.ts`                                      | F9: a preset fills all four fields and highlights its chip                            |
 | F10 | Macros fill from calories (30/45/25)                                         | `macros.test.ts`, `goalDraft.test.ts`, `appReducer.test.ts`                | suggestMacros(2800) returns 210 g, 315 g, 78 g                                        |
@@ -64,7 +64,7 @@ Unit files are in `tests/unit/`, end-to-end (e2e) files in `tests/e2e/`. Each ta
 | F17 | A fridge card opens its batch                                                | `batch.spec.ts`                                                            | F17: tapping a batch card in "In your fridge" opens that batch                        |
 | F18 | A recent batch reopens New Batch prefilled                                   | `batchFlow.test.ts`, `batch.spec.ts`                                       | a saved batch shows under Recent batches and reuses its name and ingredients          |
 | F19 | Edit goal opens Daily Goal filled in                                         | `smoke.spec.ts`                                                            | F19: Edit daily goal opens Daily Goal filled in with the saved goal                   |
-| F20 | Log other food opens from Home and Summary                                   | `otherFood.test.ts`, `summary.spec.ts`                                     | F20 / F57: T22 opens it from Home and T61 Done returns Home                           |
+| F20 | Log other food opens from Home and Summary                                   | `otherFood.test.ts`                                                        | F20 / F57: T22 opens it from Home and T61 Done returns Home                           |
 | F21 | Bottom tabs open and highlight; tap area reaches the edge                    | `smoke.spec.ts`, `summary.spec.ts`, `summary.test.ts`                      | a tap below the floating tab bar, at the screen edge, still opens that tab            |
 | F23 | Plan line updates with the pickers                                           | `nutrition.test.ts`, `batchFlow.test.ts`, `batch.spec.ts`                  | F23: the plan line updates when the pickers change                                    |
 | F24 | Add ingredients opens for this batch                                         | `batchFlow.test.ts`                                                        | F24: Add ingredients opens Add Ingredients for this batch                             |
@@ -76,11 +76,11 @@ Unit files are in `tests/unit/`, end-to-end (e2e) files in `tests/e2e/`. Each ta
 | F30 | A food's grams field shows that amount's calories                            | `batchFlow.test.ts`, `batch.spec.ts`                                       | F30–F31: an open food shows its calories for the grams and state                      |
 | F31 | Raw / cooked / dry changes the values                                        | `foods.test.ts`, `batchFlow.test.ts`, `batch.spec.ts`                      | cooked penne is 157 kcal per 100 g                                                    |
 | F32 | Add puts a food in the batch; no grams is an error                           | `batchDraft.test.ts`, `batchFlow.test.ts`                                  | F32: no grams, or 0 g, adds nothing and asks for a weight                             |
-| F33 | A label food is saved, added and searchable                                  | `foods.test.ts`, `batchFlow.test.ts`, `logOther.spec.ts`                   | a 400 g serving with 840 kcal is 210 kcal per 100 g                                   |
+| F33 | A label food is saved, added and searchable; decimals accepted               | `foods.test.ts`, `batchFlow.test.ts`, `batch.spec.ts`, `logOther.spec.ts`  | a 400 g serving with 840 kcal is 210 kcal per 100 g                                   |
 | F34 | Back drops grams that weren't added                                          | `batchFlow.test.ts`, `batch.spec.ts`                                       | F34: Back drops grams that were typed but not added                                   |
 | F35 | Cooked weight and grams per meal                                             | `nutrition.test.ts`, `batchDraft.test.ts`                                  | cookedWeight(4000, 1850) is 2,150 g, 430 g per meal                                   |
 | F36 | A reading at or below the pot is refused                                     | `nutrition.test.ts`, `batchDraft.test.ts`, `batch.spec.ts`                 | validateWeigh rejects 1,800 with a 1,850 pot                                          |
-| F37 | A batch runs day by day from the day it is saved; "Planned through" shows it | `schedule.test.ts`, `batchDraft.test.ts`, `batch.spec.ts`                  |
+| F37 | A batch runs day by day from the day it is saved; "Planned through" shows it | `schedule.test.ts`, `batchDraft.test.ts`, `batch.spec.ts`                  | F37: a batch starts on the day it is saved                                            |
 | F39 | Show details toggles per-100 g values                                        | `batch.spec.ts`                                                            | F39: Show details reveals per-100 g values; tapping again hides them                  |
 | F40 | Save batch opens it at 100% and adds it to Home                              | `batchDraft.test.ts`, `batchFlow.test.ts`, `batch.spec.ts`                 | F40 / D1: a saved batch opens at 100%, shows on Home, and survives a reload           |
 | F41 | Back keeps the draft                                                         | `batchFlow.test.ts`                                                        | F41: Back reopens New Batch with the draft unchanged                                  |
@@ -105,15 +105,15 @@ Unit files are in `tests/unit/`, end-to-end (e2e) files in `tests/e2e/`. Each ta
 
 ### Data requirements
 
-| ID  | Requirement (short)                                     | Tested in                                             | Example test                                                              |
-| --- | ------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------- |
-| D1  | Saved after every change, restored on reload            | `storage.test.ts`, `batch.spec.ts`                    | everything saved comes back unchanged after a reload                      |
-| D2  | A batch stores every field                              | `batchDraft.test.ts`                                  | (D2 / F40 createBatch) returns a batch with every field, open at 100%     |
-| D3  | A log entry stores every field                          | `nutrition.test.ts`                                   | D3: the entry has every field                                             |
-| D4  | A container stores its weights; capacity = full − empty | `batchFlow.test.ts`, `batchDraft.test.ts`             | D4: a container stores its name and weights; capacity is full minus empty |
-| D5  | At least 15 bundled foods with numeric values           | `foods.test.ts`                                       | covers at least 15 foods, each with numeric values for every listed state |
-| D6  | Today's totals use the local date                       | `home.test.ts`, `summary.test.ts`, `schedule.test.ts` | (D6 today's totals) count only entries from today's local date            |
-| D7  | The last amount per food is offered as a quick add      | `batchDraft.test.ts`, `batchFlow.test.ts`             | D7: the last amount used for each food is remembered                      |
+| ID  | Requirement (short)                                                       | Tested in                                                              | Example test                                                              |
+| --- | ------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| D1  | Saved after every change, restored on reload; bad saved items are dropped | `storage.test.ts`, `batch.spec.ts`                                     | everything saved comes back unchanged after a reload                      |
+| D2  | A batch stores every field                                                | `batchDraft.test.ts`                                                   | D2 / F40 createBatch › returns a batch with every field, open at 100%     |
+| D3  | A log entry stores every field                                            | `nutrition.test.ts`                                                    | D3: the entry has every field                                             |
+| D4  | A container stores its weights; capacity = full − empty                   | `batchFlow.test.ts`                                                    | D4: a container stores its name and weights; capacity is full minus empty |
+| D5  | At least 15 bundled foods with numeric values                             | `foods.test.ts`                                                        | covers at least 15 foods, each with numeric values for every listed state |
+| D6  | Today's totals use the local date; Home rolls over at midnight            | `home.test.ts`, `summary.test.ts`, `schedule.test.ts`, `smoke.spec.ts` | D6 today’s totals › count only entries from today’s local date            |
+| D7  | The last amount per food is offered as a quick add                        | `batchDraft.test.ts`, `batchFlow.test.ts`                              | D7: the last amount used for each food is remembered                      |
 
 ### Interface and interaction requirements
 
@@ -131,11 +131,11 @@ A new screen only needs adding to the tour to get all five checks.
 
 | ID  | Requirement (short)                                      | Tested in                            | Example test                                                                    |
 | --- | -------------------------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------- |
-| I3  | Unusable buttons are grey with a one-line reason         | `interface.spec.ts`, `batch.spec.ts` | I3: Save batch is grey with a one-line reason until the batch can be saved      |
-| I4  | Feedback within 300 ms                                   | `interface.spec.ts`                  | I4: the portion preview updates within 300 ms of typing (timed inside the page) |
+| I3  | Unusable buttons are grey with a one-line reason         | `interface.spec.ts`                  | I3: Save batch is grey with a one-line reason until the batch can be saved      |
+| I4  | Feedback within 300 ms                                   | `interface.spec.ts`                  | I4: the portion preview updates within 300 ms of typing                         |
 | I5  | Calories say eaten, goal, left or estimated              | `interface.spec.ts`                  | I5: calorie figures on Home and New Batch say eaten, goal, left or estimated    |
 | I6  | Errors beside the field, `role="alert"`, say how to fix  | `interface.spec.ts`                  | I6: an error sits next to its field, uses role="alert" and says how to fix it   |
-| I8  | At 10% or less: orange gauge and "Almost gone"           | `batch.spec.ts`                      | F49 / I8: above 10% there is only a "close early" link                          |
+| I8  | At 10% or less: orange gauge and "Almost gone"           | `batch.spec.ts`                      | I8: the gauge turns orange with "Almost gone" at 10% or less                    |
 | I9  | Keyboard reaches everything with a visible focus outline | `interface.spec.ts`, `batch.spec.ts` | I9: after Add, keyboard focus stays on that food instead of jumping to the top  |
 | I10 | Setup shows step counts; About You is optional           | `interface.spec.ts`                  | I10: setup screens show the step count and mark About You optional              |
 | I11 | Start a new batch is full width and visible at 375 × 667 | `interface.spec.ts`                  | I11: Start a new batch is full width and visible without scrolling at 375 × 667 |
@@ -191,6 +191,30 @@ The happy path is the smallest part of the suite. These are the error and edge c
   - Because every button carries its transition as `data-action`, e2e tests click `[data-action="T44"]`, the same name the diagram uses.
 - **The documentation can't go stale.** `docs.test.ts` fails if a requirement loses its named test, if the diagram misses a transition, or if the README stops stating the C4 limitation.
 
+### Bugs found by exploratory testing
+
+Before submitting, we tried to break the app on purpose: odd inputs, Undo and Redo in every order, the phone's Back gesture, reloading mid-flow, hand-edited saved data, crossing midnight, and 320 px screens. A second pass read the code against the README. Each bug found now has a test, so it can't come back.
+
+| Bug                                                                                                                  | Fix                                                                                           | Test                                                                                                       |
+| -------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Decimals (a label's 2.5 g of carbs) were silently refused: number fields only allowed whole numbers                  | Every number field accepts decimals (`step="any"`); the app's own checks decide what's valid  | F33: a label with decimals is saved, and its values show rounded                                           |
+| A label food showed "C 8.333333333333334" per 100 g in search                                                        | Values are stored exactly and shown to one decimal place                                      | (same test)                                                                                                |
+| A portion of 0.4 g was logged and listed as "0 g"                                                                    | A portion that rounds to 0 g is refused like 0 g                                              | a portion that rounds to 0 g is refused, so the log never shows "0 g"                                      |
+| A hand-edited or damaged save (a batch missing fields) left a blank screen, and a goal without macros showed "NaN g" | Loading drops any saved item missing a field, and a goal needs all four numbers               | a list item missing fields is dropped and the rest are kept, …                                             |
+| Home kept yesterday's date and totals if left open past midnight                                                     | Today is re-read at midnight, not only when the app is reopened                               | D6: Home rolls over to the new day at midnight while it stays open                                         |
+| "Saved Box. It holds 200.20000000000002 g." after decimal container weights                                          | The message rounds like the rest of the screen                                                | F48: a container with decimal weights is confirmed in whole grams                                          |
+| Home showed "81.4% left" where Batch and Summary showed "81%"                                                        | Rounded the same everywhere                                                                   | Home shows the percent left as a whole number, like Batch and Summary                                      |
+| During setup, picking Maintain, going Back and entering details showed 2,750 on the chip but saved 2,600             | A picked preset follows the details on Save & next and Skip, as it already did on later edits | F6 / F8: a preset picked before going Back follows the details entered after                               |
+| On Log Other Food, ✕ on a logged item (or Undo) emptied a half-typed Quick add or label form                         | The forms clear only after a new log                                                          | F56 / T65: removing a food, or Undo, keeps what is half typed in Quick add                                 |
+| A 0.6 g portion was logged as 0.6 g but listed as "1 g"; a decimal scale reading gave a decimal cooked weight        | Portions and the cooked weight are whole grams, like ingredients                              | a decimal portion is logged as whole grams, …                                                              |
+| A saved height of "tall" showed "NaN kcal" on every preset                                                           | Loading keeps only details of the right type                                                  | a detail of the wrong type is dropped, so the presets never show NaN kcal                                  |
+| Weigh Batch showed two different messages for one too-low reading                                                    | One message, from the model, naming the pot                                                   | F36: Save batch explains why it is greyed out                                                              |
+| Two portions logged in the same millisecond shared an id, so Undo removed both                                       | Portions get the same unique-id suffix as other food                                          | F47: two portions in the same millisecond get different ids, …                                             |
+| Any amount could be any size: a 1,000,000,000 g ingredient put a 10-digit total on Home, overflowing the ring        | Every amount has an upper limit, far above a real one, with an inline message                 | upper limits (F12, F30, F33, F36, F48, F54, F55); F55: a mistyped huge quick add is refused with a message |
+| On the label form, a browser bubble blocked the submit and left an older error next to a field that was now fine     | The app's own check runs on every submit, so the error always names the field that is wrong   | F33 on S11: after fixing one field, the error names the field that is still wrong                          |
+| A tiny batch suggested "Use 0 g", which then couldn't be logged                                                      | No suggestion when the share rounds to 0 g                                                    | suggests nothing when the share would round to 0 g, …                                                      |
+| "It holds 999999650 g" and "3404 kcal over your goal" had no thousands separators                                    | Formatted like every other number                                                             | F48: a container with decimal weights is confirmed in whole grams                                          |
+
 ## What is checked by hand
 
 Everything else is automated. These checks need a person, a production build or a second machine:
@@ -199,7 +223,7 @@ Everything else is automated. These checks need a person, a production build or 
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **C1** no server    | Open the hosted app (https://rdeguz22.github.io/batchlog/), or run `npm run build` then `npm run preview` and open http://localhost:4173/batchlog/. Once it has loaded, open DevTools → Network, tick **Offline**, and create and log a batch without reloading. | Everything works offline, and the Network tab shows no requests after the first load: the site is static files only, with no server code. Reloading while offline is expected to fail, because the app doesn't install itself for offline launch (no service worker). |
 | **C3** Firefox      | With `npm run dev` running, open http://localhost:5173/batchlog/ in Firefox. Do Task 2 (create and save a batch) and Task 3 (log a portion, then Undo and Redo).                                                                                                 | Same behaviour as Chrome and Safari: no layout breaks, and every step works.                                                                                                                                                                                          |
-| **C5** fresh clone  | On a second machine or in an empty folder with Node 24: `git clone`, `npm install`, `npm run dev`. Then `npm ci && npm test && npx playwright install && npm run e2e`.                                                                                           | The app opens on About You, and every test passes. (CI does this on a clean machine on every push.)                                                                                                                                                                   |
+| **C5** fresh clone  | On a second machine or in an empty folder with Node 24: `git clone`, `npm install`, `npm run dev`. Then `npm ci && npm test && npx playwright install chromium webkit && npm run e2e`.                                                                           | The app opens on About You, and every test passes. (CI does this on a clean machine on every push.)                                                                                                                                                                   |
 | **No colour alone** | Look at [docs/greyscale/](docs/greyscale/): Home, a nearly empty batch, Summary and Daily Goal with colour removed. Retake them after any colour change.                                                                                                         | Every state still reads: macros are named, "Almost gone" and "kcal over" are words, and a selected preset or tab turns solid dark.                                                                                                                                    |
 | **Screen reader**   | Follow the VoiceOver script below.                                                                                                                                                                                                                               | Every control is announced with a name and role, and the task can be finished without looking.                                                                                                                                                                        |
 
@@ -235,7 +259,7 @@ So far we have reviewed the accessibility tree that VoiceOver reads (with Playwr
 
 ### Frameworks
 
-- **[Vitest](https://vitest.dev/)** for unit tests of the model and state layers. They run in Node without a browser, all 230 in about a second, which is why most logic is tested here.
+- **[Vitest](https://vitest.dev/)** for unit tests of the model and state layers. They run in Node without a browser, all 257 in about a second, which is why most logic is tested here.
 - **[Playwright](https://playwright.dev/)** for end-to-end tests in real Chromium and WebKit at a 390 px phone viewport. They test what only a browser can show: layout, focus, the Back gesture, offline use and timing.
 - **[@axe-core/playwright](https://github.com/dequelabs/axe-core-npm)** for WCAG 2.1 AA checks inside the Playwright tour.
 - **[@vitest/coverage-v8](https://vitest.dev/guide/coverage)** for the coverage report.
@@ -252,11 +276,11 @@ tests/
 | File                       | Covers                                                                                                                                       |
 | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | `unit/appReducer.test.ts`  | Navigation rules (refused transitions, the return stack), setup and goal flows, editing your details after setup (T72–T74), logging and Undo |
-| `unit/transitions.test.ts` | The transition table matches Figure 1, plus T14b, T29b and T62–T75; screens S2–S12 only                                                      |
+| `unit/transitions.test.ts` | The transition table matches Figure 1 (including T29b), plus T14b and T62–T75; screens S2–S12 only                                           |
 | `unit/macros.test.ts`      | Presets, the 30/45/25 suggestion, macro checks and rescaling, goal validation (F9–F12, F14)                                                  |
 | `unit/goalDraft.test.ts`   | The Daily Goal form while it's being typed, including half-typed values (F9–F11)                                                             |
 | `unit/goalSuggest.test.ts` | The calorie suggestion from About You and the presets built from it (F6, F9)                                                                 |
-| `unit/batchDraft.test.ts`  | A batch being created: ingredients, weigh, schedule, validation, saving (F16–F41, D2, D7)                                                    |
+| `unit/batchDraft.test.ts`  | A batch being created: ingredients, weighing, validation, saving (F16–F41, D2, D7)                                                           |
 | `unit/batchFlow.test.ts`   | The whole batch flow through the reducer: S5 → S6 → S7 → S8 → S9 (F16–F51, D4)                                                               |
 | `unit/nutrition.test.ts`   | Batch math: cooked weight, portions, grams left, closing messages (F35, F43–F50, D3)                                                         |
 | `unit/schedule.test.ts`    | Meal dates and local date keys (F37, D6)                                                                                                     |
@@ -271,7 +295,7 @@ tests/
 | `e2e/batch.spec.ts`        | Creating, reusing, logging and closing a batch; Undo and Redo; working offline (C2)                                                          |
 | `e2e/logOther.spec.ts`     | Log Other Food end to end                                                                                                                    |
 | `e2e/summary.spec.ts`      | Summary end to end, including the week chart and table                                                                                       |
-| `e2e/interface.spec.ts`    | The interface rules (I1–I12) and accessibility on every screen, in both themes                                                               |
+| `e2e/interface.spec.ts`    | The interface rules (I1–I7, I9–I12; I8 and I13 are in batch.spec.ts) and accessibility on every screen, in both themes                       |
 
 ### Conventions
 

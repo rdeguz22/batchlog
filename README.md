@@ -75,7 +75,7 @@ BatchLog separates into three layers, each in its own directory. The model and s
 - It validates the input through the model and returns the next state.
 - React re-renders what changed, and `usePersist` saves the data.
 
-Every button also carries the same name as `data-action="T44"`, so the diagram, the code and the tests share one vocabulary. A test clicks `[data-action="T44"]`, and a reader can find T44 in [docs/state-diagram.md](docs/state-diagram.md).
+Every button that changes the data or the screen also carries its transition's name as `data-action="T44"`, so the diagram, the code and the tests share one vocabulary. A test clicks `[data-action="T44"]`, and a reader can find T44 in [docs/state-diagram.md](docs/state-diagram.md).
 
 ### Component relationships
 
@@ -89,7 +89,7 @@ flowchart TB
   subgraph View["View: src/screens, src/components"]
     APP["App.tsx: useReducer, usePersist, useHashBack"]
     SCR["Screen components S2 to S12, registry in screens/index.ts"]
-    SHARED["Shared components: FoodPicker, FoodSearchList, ProgressBar, Gauge, UndoNotice, BottomNav, TopBar, Stepper, Icon"]
+    SHARED["Shared components: FoodPicker, FoodSearchList, ProgressBar, Gauge, UndoNotice, BottomNav, TopBar, Header, ErrorMessage, Stepper, Icon"]
     HOOKS["Hooks: useToday, useUndoShortcut, useFocusHeading, useRestoreFocus"]
   end
   subgraph State["State: src/state"]
@@ -97,7 +97,7 @@ flowchart TB
     TBL["transitions.ts: SCREENS and the transition table"]
   end
   subgraph Model["Model: src/model"]
-    DOM["nutrition, macros, totals, schedule, validate, logMethods, batchDraft, goalDraft, otherFood, HomeData, clock"]
+    DOM["nutrition, macros, goalSuggest, totals, schedule, validate, logMethods, batchDraft, goalDraft, otherFood, HomeData, clock"]
     REPO["foodRepository, over data/foods.json"]
     STORE["storage.ts, over localStorage"]
   end
@@ -122,7 +122,7 @@ Solid arrows send an action or change data, and dotted arrows only read. Screens
 All app data flows one way: a screen dispatches a named transition, `appReducer` returns the next state, React re-renders, and an effect saves the data ([docs/data_flow.png](docs/data_flow.png), unchanged from the specification).
 
 - **Props down, callbacks up.** `App` owns the reducer and passes every screen `{ state, dispatch }` (`src/screens/types.ts`). No child changes its parent's state.
-- **Typing stays local.** Text being typed lives in the screen's own `useState`, so live previews update on every keystroke without touching app data (I4), and leaving a screen discards unconfirmed work (F27, F34).
+- **Where typing lives.** A form that belongs to one screen, such as a grams field or Quick add, keeps what's typed in that screen's own `useState`, so leaving the screen discards it (F34). A form whose work spans screens keeps its draft in `ui` through a transition on each change: the goal being set (kept across the Macros Explainer and Back to About You, F8), and the batch being created (its name, ingredients and scale reading, kept from New Batch to Weigh Batch until Save or Cancel, F27). Either way the live previews update on every keystroke (I4), and nothing reaches saved data until it is confirmed.
 - **The return stack.** Screens that open from more than one place push the current screen onto `ui.returnStack`, so Done, Got it and Save return to whichever screen opened them (F13, F14, F51, F57). Bottom-navigation tabs and setup steps start a fresh stack.
 - **Saved vs. session state.** `AppState` has two halves.
   - `data` is saved: goal, batches, log, containers, custom foods and last amounts.
@@ -132,14 +132,14 @@ All app data flows one way: a screen dispatches a named transition, `appReducer`
 
 BatchLog does nothing except in response to events. Each element's React handler either updates the screen's local state or dispatches a transition. Events from outside React are handled in hooks, each with its own `useEffect` setup and cleanup:
 
-| Hook              | Event                           | What it does                                                                                                                                               |
-| ----------------- | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `usePersist`      | the data changed (after render) | Saves through `storage.ts`; returns `false` if saving failed, so `App` shows a one-line warning                                                            |
-| `useHashBack`     | `popstate` (phone Back)         | Sends the screen's own Back, Done or Got it transition; see the Back button under [Anticipated challenges](#anticipated-challenges-and-how-we-solved-them) |
-| `useToday`        | `visibilitychange`              | Re-reads the clock when the app comes back to the front, so today's totals reset after midnight (D6)                                                       |
-| `useUndoShortcut` | `keydown`                       | Ctrl/⌘+Z triggers the Undo on screen, and Ctrl+Y or Ctrl/⌘+Shift+Z the Redo. Ignored while typing in a field                                               |
-| `useFocusHeading` | a screen opened                 | Moves keyboard and screen-reader focus to the new screen's heading                                                                                         |
-| `useRestoreFocus` | a row re-rendered               | Puts focus back on the food just added, instead of letting it fall to the top of the page                                                                  |
+| Hook              | Event                                            | What it does                                                                                                                                               |
+| ----------------- | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `usePersist`      | the data changed (after render)                  | Saves through `storage.ts`; returns `false` if saving failed, so `App` shows a one-line warning                                                            |
+| `useHashBack`     | `popstate` (phone Back)                          | Sends the screen's own Back, Done or Got it transition; see the Back button under [Anticipated challenges](#anticipated-challenges-and-how-we-solved-them) |
+| `useToday`        | a timer set for midnight, and `visibilitychange` | Re-reads the clock at midnight and when the app comes back to the front, so today's totals reset at midnight (D6)                                          |
+| `useUndoShortcut` | `keydown`                                        | Ctrl/⌘+Z triggers the Undo on screen, and Ctrl+Y or Ctrl/⌘+Shift+Z the Redo. Ignored while typing in a field                                               |
+| `useFocusHeading` | a screen opened                                  | Moves keyboard and screen-reader focus to the new screen's heading                                                                                         |
+| `useRestoreFocus` | a row re-rendered                                | Puts focus back on the food just added, instead of letting it fall to the top of the page                                                                  |
 
 The sequence for logging a portion ([docs/log_portion_sequence.png](docs/log_portion_sequence.png)) is unchanged from the specification:
 
@@ -151,19 +151,19 @@ The sequence for logging a portion ([docs/log_portion_sequence.png](docs/log_por
 
 - **One owner per resource.** `storage.ts` is the only module that touches localStorage, and `foodRepository.ts` the only one that reads `foods.json`. A hosted back end or a food API would each replace one file.
 - **One versioned key.** Everything is saved as one JSON object under `batchlog`, with a `schemaVersion` field.
-- **Defensive loading.** `load()` validates each field's shape separately, so one bad field (an older version, a hand edit) falls back to its default instead of crashing the first screen. A goal without numeric calories counts as "no goal", which restarts setup instead of showing NaN.
+- **Defensive loading.** `load()` checks each saved field separately, so one bad field (an older version, a hand edit) falls back to its default instead of crashing the first screen. A goal without numeric calories and macros counts as "no goal", which restarts setup instead of showing NaN. In the lists, an item missing a field a screen reads (or a batch with no cooked weight) is dropped and the rest are kept, and a detail in `profile` of the wrong type is dropped so no preset shows "NaN kcal".
 - **Saving can fail.** If localStorage is full, turned off or blocked, the app keeps running from memory, and a red line at the top says changes won't be kept. `storage.test.ts` covers each case.
 - **Derived values are never stored.** Grams left in a batch is the cooked weight minus that batch's log entries, and every daily or weekly total is computed from the log when shown (`nutrition.ts`, `totals.ts`). This is what makes Undo exact: there is no second copy to keep in sync.
 
-| Saved data (`AppData`) | Contents                                                                                                    | Requirement |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------- | ----------- |
-| `goal`                 | Calories, protein, carbs, fat. Its presence marks setup as finished                                         | F12, F13    |
-| `profile`              | Optional height, weight, age, sex                                                                           | F6          |
-| `batches`              | Name, ingredients, days, meals per day, pot and cooked weight, totals, start date, created and closed dates | D2          |
-| `log`                  | id, batch id or food name, grams, calories and macros, method, timestamp                                    | D3          |
-| `containers`           | Name, empty and full weight; capacity is derived                                                            | D4          |
-| `customFoods`          | Foods entered from a nutrition label, searchable afterwards                                                 | F33         |
-| `lastAmounts`          | The last grams used for each food, offered as a one-tap "+ 500 g"                                           | D7          |
+| Saved data (`AppData`) | Contents                                                                                                                           | Requirement |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| `goal`                 | Calories, protein, carbs, fat. Its presence marks setup as finished                                                                | F12, F13    |
+| `profile`              | Optional height, weight, age, sex                                                                                                  | F6          |
+| `batches`              | Name, ingredients, days, meals per day, pot and cooked weight, totals, start date (the day it was saved), created and closed dates | D2          |
+| `log`                  | id, batch id or food name, grams, calories and macros, method, timestamp                                                           | D3          |
+| `containers`           | Name, empty and full weight; capacity is derived                                                                                   | D4          |
+| `customFoods`          | Foods entered from a nutrition label, searchable afterwards                                                                        | F33         |
+| `lastAmounts`          | The last grams used for each food, offered as a one-tap "+ 500 g"                                                                  | D7          |
 
 ### Key design decisions
 
@@ -171,22 +171,22 @@ The sequence for logging a portion ([docs/log_portion_sequence.png](docs/log_por
    - **The diagram is enforced, not just drawn.** `transitions.ts` lists the arrows that leave each screen, and the reducer refuses any action that isn't one of them, so the app can't reach a state the diagram doesn't allow. A unit test checks that `docs/state-diagram.md` and the table agree.
    - **Every number stays consistent.** Totals, grams left and progress are computed from saved data each time they are shown, never stored, so Home, Summary and the batch screen can't disagree.
    - **Undo and Redo come almost free.** Every change passes through one function, so recording what a change did (item 2) happens there, not in each screen.
-   - **It is tested without a browser.** The reducer stays pure because handlers pass in what it needs, such as `now` and `today`, instead of the reducer reading the clock, storage or the DOM. Saving happens afterwards in one hook (`usePersist`). The reducer and model are covered by 230 unit tests that run in seconds.
+   - **It is tested without a browser.** The reducer stays pure because handlers pass in what it needs, such as `now` and `today`, instead of the reducer reading the clock, storage or the DOM. Saving happens afterwards in one hook (`usePersist`). The reducer and model are covered by unit tests that run in about a second.
 2. **Undo and Redo as commands, with mementos (Lecture 9).**
    - Logging a portion and removing it are direct inverses (T44 / T46).
    - Removing a logged food or an ingredient stores what was removed and where it was (a memento), so Undo puts it back in the same place (T65–T67).
    - Undo in turn stores what it reversed, so Redo can do it again (T68–T71). That makes a one-step redo stack, and any new change clears it, the way a new command clears a redo stack.
-   - One `UndoNotice` component and one `useUndoShortcut` hook serve all four screens.
+   - One `useUndoShortcut` hook serves all four screens. Removals use one `UndoNotice` component; a logged portion shows its own "Portion logged" card, because it also says what was logged.
 3. **Reversible actions act at once; only two ask first.** Every log and every removal happens immediately, with Undo. Only **Reset all data** and **Close batch** can't be undone, so only those two ask for confirmation. Asking before every action would train users to tap Yes without reading; saving the question for the irreversible ones keeps it meaningful (Lecture 11, reversible vs. non-reversible responses).
-4. **Logging methods as interchangeable strategies.** By weight, Container and Weigh rest differ only in how they turn input into grams. Each entry in `LOG_METHODS` has a label, a helper line (I13) and a `toGrams` function, and all three share one validation path (F46), one confirmation card and one Undo (F47). A fourth method would be one more entry.
+4. **Logging methods as interchangeable strategies.** By weight, Container and Weigh rest differ only in how they turn input into grams. Each entry in `LOG_METHODS` has a label, a helper line (I13) and a `toGrams` function, and all three share one validation path (F46), one confirmation card and one Undo (F47). A fourth method would be a `LOG_METHODS` entry, its input on the Batch screen, and a branch in `portionGrams` for any check of its own.
 5. **The app suggests, the user decides (mixed initiative, Lecture 12).**
    - Calories fill protein, carbs and fat from a 30/45/25 split (F10). Once you edit a macro, your split is kept and rescaled when calories change (F11).
    - On a batch, **Use 435 g** suggests what's left divided by the meals left. It updates as you eat, and it only fills the field when tapped.
    - When everything is logged, the batch offers to close, but never closes on its own (Lecture 13: propose, but don't act unless told).
 6. **Shared behaviour is shared code.**
    - Add Ingredients and Log Other Food use the same food row, grams panel and label form (`FoodPicker.tsx`), and the same search list.
-   - Home, Summary and Log Other Food use the same totals (`totals.ts`) and progress bar.
-   - All four Undo screens use `UndoNotice`.
+   - Home, Summary and Log Other Food use the same totals (`totals.ts`), and Home and Summary the same progress bar.
+   - The removals on New Batch, Add Ingredients and Log Other Food use one `UndoNotice`.
    - Each screen tells a shared component which transition to send, so the component stays generic.
 7. **Accessibility is part of the architecture, not added on top (Lectures 15–17).**
    - Every interactive element is a real `<button>` or form control, so keyboard access, screen readers and the native `disabled` state work for free (I3, I9).
@@ -200,7 +200,7 @@ The sequence for logging a portion ([docs/log_portion_sequence.png](docs/log_por
 
 The specification listed four challenges. Here is what happened to each, plus two we didn't anticipate.
 
-**Local dates vs. UTC (D6).** Solved as planned. All date keys are built from local time in `schedule.ts`, and the current time comes from an injected `Clock` (`clock.ts`), so tests can fix the date. An 11 pm meal counts toward today (`home.test.ts`, `summary.test.ts`).
+**Local dates vs. UTC (D6).** Solved as planned. All date keys are built from local time in `schedule.ts`, and every read of the current time goes through `clock.ts`. Unit tests pass dates in, so they never read the clock; the browser tests fix it with Playwright's `page.clock`, and CI runs the unit tests in a time zone behind UTC so a return to UTC dates would fail. An 11 pm meal counts toward today (`home.test.ts`, `summary.test.ts`).
 
 **Unreliable localStorage.** Solved as planned, and stricter: as well as wrapping every read and write in try/catch, `load()` checks the shape of each field (see [Data and persistence](#data-and-persistence)).
 
@@ -209,11 +209,11 @@ The specification listed four challenges. Here is what happened to each, plus tw
 **The browser Back button.** Redesigned. The plan was to push a history entry on forward moves and replace it on commits. That left screens where Back either left the app by surprise or reopened a finished draft. Instead, `useHashBack` keeps one **guard** history entry while Back must stay in the app:
 
 - Back pops the guard, the hook sends the screen's own Back transition, and the next screen gets a fresh guard.
-- On Home, Summary and About You there is no guard, so Back leaves the app as usual.
+- On Home, Summary, and About You during setup, there is no guard, so Back leaves the app as usual. When About You is opened to edit your details, Back returns to Daily Goal (T74).
 - On New Batch, Back is ignored, so a stray swipe can't throw away a draft.
 - The URL hash names the screen (`#S8`).
 
-**Unplanned: two log entries in the same millisecond.** Entry IDs come from the time, so a fast double add could create two entries with the same ID, and ✕ on one would remove both. The reducer now adds a suffix to a repeated ID (`otherFood.test.ts`).
+**Unplanned: two log entries in the same millisecond.** Entry IDs come from the time, so a fast double add could create two entries with the same ID, and ✕ or Undo on one would remove both. The reducer now adds a suffix to a repeated ID, for portions and other food alike (`otherFood.test.ts`, `appReducer.test.ts`).
 
 **Unplanned: a "fixed" tab bar that wasn't fixed.** The screen's fade-in animates a transform on `<main>`. In Chrome, a transformed parent makes a `position: fixed` child position itself against that parent instead of the screen, so on long pages the tab bar sat at the end of the page. WebKit doesn't do this, which is why nobody noticed on iPhones. `BottomNav` now renders into `<body>` through a React portal.
 
@@ -222,7 +222,7 @@ The specification listed four challenges. Here is what happened to each, plus tw
 The parts that vary are registries, so each kind of change stays in one place:
 
 - **A new screen:** one component, one `SCREENS` entry, its rows in `transitions.ts`, one line in `screens/index.ts`, and its reducer cases. The interface tour in `tests/e2e/interface.spec.ts` then needs one more stop, which runs every accessibility and layout check on it.
-- **A new logging method:** one `LOG_METHODS` entry.
+- **A new logging method:** a `LOG_METHODS` entry, plus its input on the Batch screen (see decision 4).
 - **A new food source:** replace `foodRepository.ts`.
 - **A hosted back end:** replace `storage.ts`.
 - **A new transition:** a row in `transitions.ts`. `transitions.test.ts` checks the table against Figure 1, and `docs.test.ts` fails until [docs/state-diagram.md](docs/state-diagram.md) shows the new transition too.
@@ -232,7 +232,7 @@ The parts that vary are registries, so each kind of change stays in one place:
 **Screens and transitions**
 
 - **Planned:** screens S1–S12 and transitions T1–T61.
-- **Built:** screens S2–S12 and 69 transitions. Login's transitions and T39 (pick start date) are gone, and T14b, T29b and T62–T75 were added.
+- **Built:** screens S2–S12 and 69 transitions. Login's transitions and T39 (pick start date) are gone, and T14b and T62–T75 were added.
 - **Why:** login was removed, and each piece of new behaviour needed its own arrow. Every change is in [Changelog.md](Changelog.md).
 
 **Accounts**
@@ -284,7 +284,7 @@ Our specification linked each in-class testing finding to requirements. This tab
 | Testing finding                                                | In the build                                                                                                 |
 | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | Login fields were confusing; add a confirm-password field      | Login was removed entirely after instructor feedback (F1–F5)                                                 |
-| Setup should be optional, with Back and Save & next; say "sex" | About You is marked optional, with Skip and Back, and keeps what was entered (F6–F8, I10)                    |
+| Setup should be optional, with Back and Save & next; say "sex" | About You is marked optional, with Skip; Back on Daily Goal returns to it with entries kept (F6–F8, I10)     |
 | Use pickers for days and meals per day                         | − / + steppers (F16, F23)                                                                                    |
 | Add a grams field when adding an ingredient                    | + opens a grams field that shows that amount's calories (F30)                                                |
 | Allow adding several ingredients before saving                 | Each food goes into an "In this batch" tray as it's added; the batch is saved only at the end (F32, revised) |
@@ -310,27 +310,28 @@ Our specification linked each in-class testing finding to requirements. This tab
 │  ├─ main.tsx                Entry point: loads fonts and styles, mounts <App>
 │  ├─ App.tsx                 Owns useReducer; runs usePersist and useHashBack; shows the current screen
 │  ├─ styles.css              Design tokens (colour, type, light and dark themes) and shared styles
-│  ├─ data/foods.json         20 bundled foods (per 100 g, per state), goal presets and 4 pot weights
+│  ├─ data/foods.json         20 bundled foods (per 100 g, per state) and 4 pot weights
 │  ├─ model/                  Domain logic, no React
 │  │  ├─ types.ts             The saved data's shape (D1–D4)
 │  │  ├─ storage.ts           The only code that touches localStorage (load, save, emptyData)
 │  │  ├─ foodRepository.ts    The only reader of foods.json; search and label foods
 │  │  ├─ nutrition.ts         Batch math: cooked weight, grams left, portions, closing, suggested portion
 │  │  ├─ macros.ts            Presets, the 30/45/25 suggestion, macro checks and rescaling
+│  │  ├─ goalSuggest.ts       Calorie suggestion from About You (Mifflin-St Jeor) and the presets built from it (F6)
 │  │  ├─ goalDraft.ts         The Daily Goal form while it's being typed
-│  │  ├─ batchDraft.ts        A batch being created (S5–S7): ingredients, weigh, schedule, save
+│  │  ├─ batchDraft.ts        A batch being created (S5–S7): ingredients, weigh, save
 │  │  ├─ logMethods.ts        The three logging strategies
 │  │  ├─ otherFood.ts         Food outside a batch: log, quick add, remove, restore
 │  │  ├─ totals.ts            Daily and weekly totals from the log
 │  │  ├─ schedule.ts          Local date keys and meal dates
 │  │  ├─ validate.ts          Every validation rule and its message
 │  │  ├─ HomeData.ts          Example recipes and demo batches
-│  │  └─ clock.ts             The injectable clock
+│  │  └─ clock.ts             The one place that reads the current time
 │  ├─ state/
 │  │  ├─ transitions.ts       Screens S2–S12 and all 69 transitions
 │  │  └─ appReducer.ts        (state, action) → next state; return stack; Undo and Redo mementos
 │  ├─ hooks/                  usePersist, useHashBack, useToday, useUndoShortcut, useFocusHeading, useRestoreFocus
-│  ├─ screens/                One component per screen (S2–S12) with its stylesheet; index.ts is the registry
+│  ├─ screens/                One component per screen (S2–S12), with stylesheets where needed; index.ts is the registry
 │  └─ components/             Shared pieces: FoodPicker, FoodSearchList, ProgressBar, Gauge, UndoNotice,
 │                             BottomNav, TopBar, Header, Stepper, ErrorMessage, Icon, format.ts
 ├─ tests/
@@ -363,3 +364,5 @@ Our specification linked each in-class testing finding to requirements. This tab
 - **A small food list:** about 20 common meal-prep foods are bundled. Anything else goes in from its nutrition label (after which it can be searched) or as a calories-only quick add.
 - **One-step Redo:** Undo and Redo cover the last action on the current screen. There is no full history across screens.
 - **Firefox is checked by hand:** automated tests run in Chromium and WebKit (Safari's engine); see Testing.md.
+- **Saved containers can't be edited or removed:** a container with a wrong weight stays in the list until Reset all data. The upper limit on weights catches the worst typos; an edit or ✕ with Undo is the next feature we would add.
+- **A reload during a flow starts it again:** drafts (a batch being created, a goal being typed) live in session state on purpose, so a reload returns to Home or to the first setup step. Everything saved is kept.

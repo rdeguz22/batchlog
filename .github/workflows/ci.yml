@@ -1,7 +1,7 @@
 # Runs every check on each push and pull request, so a change that breaks lint, types, unit
 # tests or the end-to-end tests (Chromium and WebKit, C3) shows up before it is merged.
 # On main, once every check has passed, the built site is published to GitHub Pages
-# (https://rdeguz22.github.io/batchlog/), so the hosted app is always a tested build.
+# (https://rdeguz22.github.io/batchlog/), so the hosted app is always built from tested code.
 name: CI
 
 on:
@@ -32,10 +32,14 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
+      # A time zone behind UTC, so the tests that a late-evening log stays on today can fail
+      # here if the code ever goes back to UTC dates (the runner itself is on UTC).
       - run: npm run test:coverage
+        env:
+          TZ: America/New_York
       - run: npm run build
 
-      # The site that the deploy job publishes: exactly the build these tests ran against.
+      # The site that the deploy job publishes: built from the commit these tests check.
       - name: Keep the built site for deployment
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
@@ -50,7 +54,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report
-          path: playwright-report/
+          path: |
+            playwright-report/
+            test-results/
           retention-days: 7
 
       - name: Upload the coverage report

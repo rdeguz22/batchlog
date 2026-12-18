@@ -10,6 +10,10 @@ import type { Food, FoodState } from '../model/types';
 // its Add sends and the wording that differs; what happens next is up to its reducer case.
 // Styles live in AddIngredientsScreen.css under .ai, which both screens use.
 
+// Label foods are stored per 100 g unrounded (5 g per 60 g serving is 8.333… g), so values
+// show to one decimal place, and whole numbers stay whole: 31, 8.3.
+const macro = (n: number) => String(Math.round(n * 10) / 10);
+
 // One food: name and raw / cooked / dry on top, values per 100 g below, and a + button.
 // "+ 500 g" adds the amount used last time in one tap (D7). A food already in the batch shows
 // "✓ 500 g" instead; tapping it opens the grams field filled in, to change it (T75).
@@ -77,7 +81,7 @@ export function FoodRow({
             )}
           </div>
           <p className="ai-m">
-            {fmt(v.kcal)} kcal, P {v.protein}, C {v.carbs}, F {v.fat}{' '}
+            {fmt(v.kcal)} kcal, P {macro(v.protein)}, C {macro(v.carbs)}, F {macro(v.fat)}{' '}
             <span className="ai-src">per 100 g, {source}</span>
           </p>
         </div>
@@ -166,8 +170,8 @@ function GramsPanel({
       <div className="ai-row">
         <input
           type="number"
+          step="any"
           inputMode="numeric"
-          min={1}
           placeholder="450"
           aria-label={`Grams of ${name}`}
           autoFocus
@@ -214,10 +218,12 @@ export function LabelForm({
   });
   const set = (key: keyof typeof f) => (e: ChangeEvent<HTMLInputElement>) =>
     setF({ ...f, [key]: e.target.value });
+  // No native min: the app's own check names the field, where a browser bubble would block the
+  // submit and leave an older error showing next to a field that is now fine.
   const num = (key: keyof typeof f, label: string, mode: 'decimal' | 'numeric' = 'decimal') => (
     <label>
       {label}
-      <input type="number" inputMode={mode} min={0} value={f[key]} onChange={set(key)} />
+      <input type="number" step="any" inputMode={mode} value={f[key]} onChange={set(key)} />
     </label>
   );
 

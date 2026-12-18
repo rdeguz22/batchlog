@@ -23,11 +23,12 @@ describe('navigation', () => {
       { type: 'T18' },
       { type: 'T26', patch: { name: 'Penne bake' } },
       { type: 'T27' },
-      { type: 'T33', food: 'Penne', selected: true, grams: 500 },
+      { type: 'T33', food: 'Penne', state: 'dry', grams: 500 },
       { type: 'T35' },
       { type: 'T29' },
     );
     expect(s.ui.screen).toBe('S7');
+    expect(s.ui.batchDraft?.ingredients).toEqual([{ food: 'Penne', state: 'dry', grams: 500 }]);
   });
 
   it('F51: Done on a batch returns to the screen that opened it', () => {
@@ -65,6 +66,13 @@ describe('logging a portion (T44–T46)', () => {
     const s = run(batchState(), { type: 'T44', grams: 5000, method: 'weight', now: NOW });
     expect(s.data.log).toHaveLength(0);
     expect(s.ui.errors.portion).toBe('Only 2,200 g is left in this batch.');
+  });
+
+  it('F47: two portions in the same millisecond get different ids, so Undo takes back one', () => {
+    const portion: Action = { type: 'T44', grams: 100, method: 'weight', now: NOW };
+    const s = run(batchState(), portion, portion);
+    expect(new Set(s.data.log.map((e) => e.id)).size).toBe(2);
+    expect(run(s, { type: 'T46' }).data.log).toHaveLength(1);
   });
 
   it('F47: Undo restores grams left exactly', () => {
@@ -110,6 +118,28 @@ describe('first-launch setup (S2, S3)', () => {
     );
     expect(s.ui.screen).toBe('S3');
     expect(s.ui.goalDraft?.calories).toBe('2800');
+  });
+
+  it('F6 / F8: a preset picked before going Back follows the details entered after', () => {
+    const s = run(
+      setup(),
+      { type: 'T7' },
+      { type: 'T9', preset: 'Maintain' }, // 2,600 with no details
+      { type: 'T14' },
+      { type: 'T6', profile: { height: 70, weight: 170, age: 21, sex: 'Male' } },
+    );
+    expect(s.ui.goalDraft).toMatchObject({ preset: 'Maintain', calories: '2750' });
+  });
+
+  it('F7: Skip after going Back puts a picked preset back on the default', () => {
+    const s = run(
+      setup(),
+      { type: 'T6', profile: { height: 70, weight: 170, age: 21, sex: 'Male' } },
+      { type: 'T9', preset: 'Maintain' }, // 2,750 from the details
+      { type: 'T14' },
+      { type: 'T7' },
+    );
+    expect(s.ui.goalDraft).toMatchObject({ preset: 'Maintain', calories: '2600' });
   });
 
   it('F12 / T12: a goal under 1,000 kcal is not saved and the screen stays', () => {

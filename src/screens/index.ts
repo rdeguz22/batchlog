@@ -11,7 +11,7 @@ import { MacrosScreen } from './MacrosScreen';
 import { NewBatchScreen } from './NewBatchScreen';
 import { SummaryScreen } from './SummaryScreen';
 import type { ScreenProps } from './types';
-import { WeighScheduleScreen } from './WeighScheduleScreen';
+import { WeighBatchScreen } from './WeighBatchScreen';
 
 // Registry: one component per state in Figure 1. A new screen is one new entry here.
 export const SCREEN_COMPONENTS: Record<ScreenId, ComponentType<ScreenProps>> = {
@@ -20,7 +20,7 @@ export const SCREEN_COMPONENTS: Record<ScreenId, ComponentType<ScreenProps>> = {
   S4: HomeScreen,
   S5: NewBatchScreen,
   S6: AddIngredientsScreen,
-  S7: WeighScheduleScreen,
+  S7: WeighBatchScreen,
   S8: BatchScreen,
   S9: ClosedBatchScreen,
   S10: SummaryScreen,

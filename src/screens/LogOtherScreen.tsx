@@ -9,6 +9,7 @@ import { UndoNotice } from '../components/UndoNotice';
 import { useToday } from '../hooks/useToday';
 import { useRestoreFocus } from '../hooks/useRestoreFocus';
 import { useUndoShortcut } from '../hooks/useUndoShortcut';
+import { systemClock } from '../model/clock';
 import { allFoods, defaultState } from '../model/foodRepository';
 import { otherFoodsOn } from '../model/otherFood';
 import { dailyTotals } from '../model/totals';
@@ -44,18 +45,21 @@ export function LogOtherScreen({ state, dispatch }: ScreenProps) {
   const eaten = dailyTotals(log, today).calories;
   const loggedBefore = [...new Set(log.filter((e) => !e.batchId).map((e) => e.foodName ?? ''))];
 
-  // A successful log closes the grams row and clears the form (it remounts on a new count).
+  // A successful log closes the grams row and clears the forms (they remount on a new formKey).
+  // Removing a chip, or Undo putting one back, changes the count too but keeps what's typed.
   const restoreFocus = useRestoreFocus();
   const [count, setCount] = useState(log.length);
+  const [formKey, setFormKey] = useState(0);
   if (log.length !== count) {
-    if (log.length > count) {
+    if (log.length > count && undone?.kind !== 'log') {
       if (open) restoreFocus(open);
       setOpen(null);
+      setFormKey(formKey + 1);
     }
     setCount(log.length);
   }
 
-  const now = () => new Date().toISOString();
+  const now = () => systemClock().toISOString();
   const done = () => dispatch({ type: 'T61' });
 
   return (
@@ -163,7 +167,7 @@ export function LogOtherScreen({ state, dispatch }: ScreenProps) {
         </div>
         {tab === 'label' && (
           <LabelForm
-            key={count}
+            key={formKey}
             error={errors.label}
             action="T58"
             amountLabel="Amount eaten (g)"
@@ -173,7 +177,7 @@ export function LogOtherScreen({ state, dispatch }: ScreenProps) {
         )}
         {tab === 'quick' && (
           <QuickAddForm
-            key={count}
+            key={formKey}
             error={errors.quickAdd}
             onAdd={(quick) => dispatch({ type: 'T59', now: now(), quick })}
           />
@@ -215,8 +219,8 @@ function QuickAddForm({
       {label}
       <input
         type="number"
+        step="any"
         inputMode="decimal"
-        min={0}
         value={f[key]}
         onChange={(e) => setF({ ...f, [key]: e.target.value })}
       />

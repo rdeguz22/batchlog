@@ -18,7 +18,7 @@ describe('transition table matches Figure 1', () => {
     expect(ids).toContain('T29b');
   });
 
-  it('adds T62–T74 for the changes recorded in Changelog.md', () => {
+  it('adds T62–T75 for the changes recorded in Changelog.md', () => {
     const ids = TRANSITIONS.map((t) => t.id);
     for (const id of [
       'T62',
@@ -34,6 +34,7 @@ describe('transition table matches Figure 1', () => {
       'T72',
       'T73',
       'T74',
+      'T75',
     ])
       expect(ids).toContain(id);
   });

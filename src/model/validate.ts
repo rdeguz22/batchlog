@@ -10,6 +10,24 @@ const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
 export const GOAL_MIN = 1000;
 export const GOAL_MAX = 6000;
 
+// Upper limits, well above any real kitchen amount, so a mistyped extra digit or a paste
+// ("1e9") is caught with a message instead of putting a 10-digit number on Home.
+export const MAX = {
+  grams: 20_000, // one ingredient or food: 20 kg
+  scale: 50_000, // a full pot on the scale
+  container: 10_000, // a container's full weight
+  kcal: 10_000, // one quick add or one label serving
+  macro: 1_000, // grams of protein, carbs or fat in a goal or a label serving
+};
+const over = (n: number, max: number) => Number.isFinite(n) && n > max;
+
+// F30, F54: the grams of one ingredient or food.
+export function validateGrams(grams: number, message: string): ValidationResult {
+  if (!Number.isFinite(grams) || Math.round(grams) <= 0) return fail('grams', message);
+  if (over(grams, MAX.grams)) return fail('grams', `Enter ${fmt(MAX.grams)} g or less.`);
+  return OK;
+}
+
 // F12
 export function validateGoal(goal: Goal): ValidationResult {
   if (!Number.isFinite(goal.calories) || goal.calories < GOAL_MIN || goal.calories > GOAL_MAX) {
@@ -22,21 +40,35 @@ export function validateGoal(goal: Goal): ValidationResult {
     if (!Number.isFinite(goal[key]) || goal[key] < 0) {
       return fail(key, `Enter ${key} in grams (0 or more).`);
     }
+    if (over(goal[key], MAX.macro))
+      return fail(key, `Enter ${fmt(MAX.macro)} g of ${key} or less.`);
   }
   return OK;
 }
 
-// F36
-export function validateWeigh(scaleReading: number, potWeight: number): ValidationResult {
-  if (!Number.isFinite(scaleReading) || scaleReading <= potWeight) {
-    return fail('scaleReading', 'The scale reading must be more than the pot weight.');
+// F36: the message names the pot, so the user can see which weight they need to beat.
+export function validateWeigh(
+  scaleReading: number,
+  potWeight: number,
+  potName = 'pot',
+): ValidationResult {
+  // Compared after rounding, as the cooked weight is (a reading 0.3 g over the pot is 0 g of food).
+  if (!Number.isFinite(scaleReading) || Math.round(scaleReading - potWeight) <= 0) {
+    return fail(
+      'scaleReading',
+      `The scale reading must be more than the ${potName} (${fmt(potWeight)} g).`,
+    );
+  }
+  if (over(scaleReading, MAX.scale)) {
+    return fail('scaleReading', `The scale reading must be ${fmt(MAX.scale)} g or less.`);
   }
   return OK;
 }
 
 // F46
 export function validatePortion(grams: number, gramsLeft: number): ValidationResult {
-  if (!Number.isFinite(grams) || grams <= 0) {
+  // Grams display rounded, so a portion that rounds to 0 g would be logged as "0 g".
+  if (!Number.isFinite(grams) || Math.round(grams) <= 0) {
     return fail('portion', 'Enter a portion of more than 0 g.');
   }
   if (grams > gramsLeft) {
@@ -72,6 +104,9 @@ export function validateContainer(c: Container, existing: Container[]): Validati
   if (!Number.isFinite(c.fullWeight) || c.fullWeight <= c.emptyWeight) {
     return fail('container', 'The full weight must be more than the empty weight.');
   }
+  if (over(c.fullWeight, MAX.container)) {
+    return fail('container', `The full weight must be ${fmt(MAX.container)} g or less.`);
+  }
   return OK;
 }
 
@@ -95,24 +130,27 @@ export function validateLabel(label: LabelForm, foods: Food[]): ValidationResult
   if (!Number.isFinite(label.servingGrams) || label.servingGrams <= 0) {
     return fail('label', 'Enter the serving size in grams (more than 0).');
   }
+  if (over(label.servingGrams, MAX.grams)) {
+    return fail('label', `Enter a serving size of ${fmt(MAX.grams)} g or less.`);
+  }
   for (const key of ['kcal', 'protein', 'carbs', 'fat'] as const) {
+    const what = key === 'kcal' ? 'calories' : key;
     if (!Number.isFinite(label[key]) || label[key] < 0) {
-      const what = key === 'kcal' ? 'calories' : key;
       return fail('label', `Enter ${what} per serving (0 or more).`);
     }
+    const max = key === 'kcal' ? MAX.kcal : MAX.macro;
+    if (over(label[key], max)) return fail('label', `Enter ${fmt(max)} or less for ${what}.`);
   }
   if (!Number.isFinite(label.grams) || label.grams <= 0) {
     return fail('label', 'Enter how many grams you used (more than 0).');
   }
+  if (over(label.grams, MAX.grams)) return fail('label', `Enter ${fmt(MAX.grams)} g or less.`);
   return OK;
 }
 
 // F54: a food logged on its own needs a weight, like an ingredient does.
 export function validateAmount(grams: number): ValidationResult {
-  if (!Number.isFinite(grams) || Math.round(grams) <= 0) {
-    return fail('grams', 'Enter how many grams you ate (more than 0).');
-  }
-  return OK;
+  return validateGrams(grams, 'Enter how many grams you ate (more than 0).');
 }
 
 export interface QuickAddForm {
@@ -129,9 +167,14 @@ export function validateQuickAdd(q: QuickAddForm): ValidationResult {
   if (!Number.isFinite(q.calories) || q.calories <= 0) {
     return fail('quickAdd', 'Enter its calories (more than 0).');
   }
+  if (over(q.calories, MAX.kcal)) {
+    return fail('quickAdd', `Enter ${fmt(MAX.kcal)} kcal or less.`);
+  }
   for (const key of ['protein', 'carbs', 'fat'] as const) {
     if (q[key] < 0)
       return fail('quickAdd', `Enter ${key} in grams (0 or more), or leave it blank.`);
+    if (over(q[key], MAX.macro))
+      return fail('quickAdd', `Enter ${fmt(MAX.macro)} g of ${key} or less.`);
   }
   return OK;
 }

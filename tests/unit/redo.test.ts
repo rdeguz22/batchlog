@@ -158,6 +158,10 @@ describe('suggestedPortion() (mixed initiative)', () => {
     expect(suggestedPortion(testBatch(), six)).toEqual({ grams: 400, mealsLeft: 1 });
   });
 
+  it('suggests nothing when the share would round to 0 g, since 0 g can’t be logged', () => {
+    expect(suggestedPortion(testBatch({ cookedWeight: 2 }), [])).toBeNull(); // 0.4 g each
+  });
+
   it('ignores other batches and food logged outside a batch', () => {
     const other = { ...portion(500), batchId: 'b2' };
     const outside = { ...portion(200), batchId: null };

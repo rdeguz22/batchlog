@@ -7,6 +7,7 @@ import { TopBar } from '../components/TopBar';
 import { UndoNotice } from '../components/UndoNotice';
 import { useToday } from '../hooks/useToday';
 import { useUndoShortcut } from '../hooks/useUndoShortcut';
+import { systemClock } from '../model/clock';
 import { capacity, LOG_METHODS, type LogTab } from '../model/logMethods';
 import {
   allLogged,
@@ -241,7 +242,7 @@ function LogPortionCard({
       grams: toNumber(grams),
       containerName: selectedContainer,
       leftNow: toNumber(leftNow),
-      now: new Date().toISOString(),
+      now: systemClock().toISOString(),
     });
 
   let body;
@@ -307,6 +308,7 @@ function LogPortionCard({
           <span className="flow-label">What’s left now weighs (g)</span>
           <input
             type="number"
+            step="any"
             inputMode="numeric"
             min={0}
             value={leftNow}
@@ -329,6 +331,7 @@ function LogPortionCard({
           <span className="flow-label">Portion weight (g)</span>
           <input
             type="number"
+            step="any"
             inputMode="numeric"
             min={1}
             value={grams}
@@ -425,6 +428,7 @@ function ContainerForm({ error, dispatch }: { error?: string; dispatch: (a: Acti
           <span className="flow-label">Empty (g)</span>
           <input
             type="number"
+            step="any"
             inputMode="numeric"
             min={1}
             value={empty}
@@ -435,6 +439,7 @@ function ContainerForm({ error, dispatch }: { error?: string; dispatch: (a: Acti
           <span className="flow-label">Full (g)</span>
           <input
             type="number"
+            step="any"
             inputMode="numeric"
             min={1}
             value={full}

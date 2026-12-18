@@ -169,13 +169,18 @@ const stay = (state: AppState, field: string, message: string): AppState => ({
   ui: { ...state.ui, errors: { [field]: message }, notice: null },
 });
 
-// S11: add an entry for food eaten outside a batch and confirm it on one line (I4).
 // Ids come from the time, so two entries in the same millisecond get a suffix; otherwise
-// ✕ on one (T60) would remove both.
+// ✕ (T60) or Undo (T46) on one would remove both.
+function uniqueId(log: LogEntry[], id: string): string {
+  const taken = new Set(log.map((e) => e.id));
+  let unique = id;
+  for (let n = 2; taken.has(unique); n++) unique = `${id}-${n}`;
+  return unique;
+}
+
+// S11: add an entry for food eaten outside a batch and confirm it on one line (I4).
 function logged(state: AppState, entry: LogEntry, data: Partial<AppData> = {}): AppState {
-  const taken = new Set(state.data.log.map((e) => e.id));
-  let id = entry.id;
-  for (let n = 2; taken.has(id); n++) id = `${entry.id}-${n}`;
+  const id = uniqueId(state.data.log, entry.id);
   return {
     data: { ...state.data, ...data, log: [...state.data.log, { ...entry, id }] },
     ui: {
@@ -230,6 +235,13 @@ const withDraft = (state: AppState, draft: BatchDraft): AppState => ({
   ui: { ...state.ui, batchDraft: draft, errors: {} },
 });
 
+// A preset the user had picked is re-applied when their details change, so its calories follow
+// the new details (F6) instead of keeping the old preset's number.
+function followProfile(ui: UiState, profile: Profile): GoalDraft | null {
+  const d = ui.goalDraft;
+  return d?.preset ? pickPreset(d.preset, presetsFor(profile)[d.preset]) : d;
+}
+
 export function appReducer(state: AppState, action: Action): AppState {
   const next = reduce(state, action);
   if (next === state || HISTORY.has(action.type) || !next.ui.undone) return next;
@@ -246,7 +258,10 @@ function reduce(state: AppState, action: Action): AppState {
     case 'T6': {
       // F6: save whatever was entered (all optional), then Daily Goal.
       const { profile } = action as Extract<Action, { type: 'T6' }>;
-      return { data: { ...state.data, profile }, ui: navigate(state.ui, t.id, t.to) };
+      return {
+        data: { ...state.data, profile },
+        ui: { ...navigate(state.ui, t.id, t.to), goalDraft: followProfile(state.ui, profile) },
+      };
     }
 
     case 'T72':
@@ -261,17 +276,18 @@ function reduce(state: AppState, action: Action): AppState {
       // A preset the user had picked is re-applied, so its calories follow the new details.
       if (state.data.goal === null) return state;
       const { profile } = action as Extract<Action, { type: 'T73' }>;
-      const d = state.ui.goalDraft;
-      const goalDraft = d?.preset ? pickPreset(d.preset, presetsFor(profile)[d.preset]) : d;
       return {
         data: { ...state.data, profile },
-        ui: { ...navigate(state.ui, t.id, t.to), goalDraft },
+        ui: { ...navigate(state.ui, t.id, t.to), goalDraft: followProfile(state.ui, profile) },
       };
     }
 
     case 'T7':
-      // F7: Skip saves nothing.
-      return { data: { ...state.data, profile: {} }, ui: navigate(state.ui, t.id, t.to) };
+      // F7: Skip clears the details, so the presets go back to the defaults.
+      return {
+        data: { ...state.data, profile: {} },
+        ui: { ...navigate(state.ui, t.id, t.to), goalDraft: followProfile(state.ui, {}) },
+      };
 
     // ---------- S3 Daily Goal ----------
     case 'T9':
@@ -510,9 +526,10 @@ function reduce(state: AppState, action: Action): AppState {
       if (!grams.ok) return stay(state, grams.field, grams.message);
       const result = logPortion(batch, state.data.log, grams.grams, a.method, new Date(a.now));
       if (!result.ok) return stay(state, result.field, result.message);
+      const entry = { ...result.entry, id: uniqueId(state.data.log, result.entry.id) };
       return {
-        data: { ...state.data, log: [...state.data.log, result.entry] },
-        ui: { ...state.ui, errors: {}, notice: null, lastLoggedId: result.entry.id },
+        data: { ...state.data, log: [...state.data.log, entry] },
+        ui: { ...state.ui, errors: {}, notice: null, lastLoggedId: entry.id },
       };
     }
 
@@ -549,7 +566,7 @@ function reduce(state: AppState, action: Action): AppState {
           logTab: 'container',
           selectedContainer: container.name,
           errors: {},
-          notice: `Saved ${container.name}. It holds ${container.fullWeight - container.emptyWeight} g.`,
+          notice: `Saved ${container.name}. It holds ${Math.round(container.fullWeight - container.emptyWeight).toLocaleString('en-US')} g.`,
         },
       };
     }

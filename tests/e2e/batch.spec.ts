@@ -57,6 +57,13 @@ test.describe('creating a batch', () => {
     ).toBeVisible();
     await page.getByLabel('Batch name').fill('Chili');
     await expect(page.getByText('Add at least one ingredient to continue.')).toBeVisible();
+    await expect(next).toBeDisabled();
+    await page.locator('[data-action="T27"]').click();
+    await addFood(page, 'Penne', '500');
+    await page.locator('[data-action="T35"]').click();
+    await expect(next).toBeEnabled();
+    await next.click();
+    await expect(page.getByRole('heading', { name: 'Weigh the batch' })).toBeVisible();
   });
 
   test('F23: the plan line updates when the pickers change', async ({ page }) => {
@@ -73,6 +80,25 @@ test.describe('creating a batch', () => {
     await expect(page.getByText('No match for “dragonfruit”')).toBeVisible();
     await page.getByRole('button', { name: 'Add from label' }).click();
     await expect(page.getByLabel('Serving size (g)')).toBeVisible();
+  });
+
+  test('F33: a label with decimals is saved, and its values show rounded', async ({ page }) => {
+    await page.locator('[data-action="T18"]').first().click();
+    await page.getByLabel('Batch name').fill('Pesto pasta');
+    await page.locator('[data-action="T27"]').click();
+    await page.getByLabel('Search foods').fill('pesto');
+    await page.getByRole('button', { name: 'Add from label' }).click();
+    await page.getByLabel('Food name').fill('Basil pesto');
+    await page.getByLabel('Serving size (g)').fill('60');
+    await page.getByLabel('Calories').fill('250');
+    await page.getByLabel('Protein (g)').fill('3');
+    await page.getByLabel('Carbs (g)').fill('5.5');
+    await page.getByLabel('Fat (g)').fill('24');
+    await page.getByLabel('Amount used (g)').fill('190');
+    await page.locator('[data-action="T36"]').click();
+    await expect(page.getByText('In this batch: 1')).toBeVisible();
+    // 5.5 g per 60 g serving is 9.1666… g per 100 g
+    await expect(page.getByText('P 5, C 9.2, F 40')).toBeVisible();
   });
 
   test('F30–F31: an open food shows its calories for the grams and state', async ({ page }) => {
@@ -162,7 +188,10 @@ test.describe('creating a batch', () => {
     const save = page.locator('[data-action="T41"]');
     await page.getByLabel('Scale reading (g)').fill('1500');
     await expect(save).toBeDisabled();
-    await expect(page.getByRole('alert')).toContainText('must be more than the large pot');
+    await expect(page.getByRole('alert')).toContainText(
+      'The scale reading must be more than the large pot (1,850 g).',
+    );
+    await expect(page.getByText(/must be more than/)).toHaveCount(1); // said once, not twice
     await page.getByLabel('Scale reading (g)').fill('4000');
     await expect(page.getByText('2,150 g', { exact: true })).toBeVisible();
     await expect(save).toBeEnabled();
@@ -395,11 +424,35 @@ test.describe('logging and closing', () => {
     await expect(page.locator('[data-action="T44"]')).toBeVisible();
   });
 
+  test('Home shows the percent left as a whole number, like Batch and Summary', async ({
+    page,
+  }) => {
+    await saveBatch(page);
+    await logGrams(page, 400); // 1,750 of 2,150 g: 81.4% left
+    await page.locator('footer [data-action="T49"]').click();
+    await expect(page.getByText('81% left')).toBeVisible();
+    await expect(page.getByText(/81\.4/)).toHaveCount(0);
+  });
+
   test('F49 / I8: above 10% there is only a "close early" link', async ({ page }) => {
     await saveBatch(page);
     await logGrams(page, 1300); // 40% left
     await expect(page.getByRole('button', { name: 'Close this batch early' })).toBeVisible();
     await expect(page.getByText('Almost gone')).toHaveCount(0);
+  });
+
+  test('I8: the gauge turns orange with "Almost gone" at 10% or less', async ({ page }) => {
+    await saveBatch(page);
+    const gauge = page.locator('.gauge');
+    const fill = page.locator('.gauge-fill');
+    const colour = () => fill.evaluate((el) => getComputedStyle(el).backgroundColor);
+    await logGrams(page, 1000); // 1,150 g, 53% left
+    await expect(gauge).not.toHaveClass(/low/);
+    const normal = await colour();
+    await logGrams(page, 1000); // 150 g, 7% left
+    await expect(gauge).toHaveClass(/low/);
+    await expect(page.getByText('Almost gone')).toBeVisible();
+    expect(await colour()).not.toBe(normal);
   });
 
   test('F49–F51: at 10% or less, closing shows the summary and leaves the fridge', async ({

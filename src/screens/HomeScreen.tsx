@@ -285,7 +285,7 @@ export function HomeScreen({ state, dispatch }: ScreenProps) {
                   <span className="home-batch-copy">
                     <strong>{batch.name}</strong>
                     <span className="home-muted">
-                      {format(left)} g remaining · {Number(remaining.toFixed(1))}% left
+                      {format(left)} g remaining · {Math.round(remaining)}% left
                     </span>
                     {end && <span className="home-muted">Planned through {shortDate(end)}</span>}
                   </span>

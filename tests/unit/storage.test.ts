@@ -72,6 +72,42 @@ describe('D1 when localStorage misbehaves', () => {
     expect(load(fakeStorage({ batchlog: raw })).goal).toBeNull();
   });
 
+  it('a goal with calories but no macros is dropped too, so Summary never shows NaN g', () => {
+    const raw = JSON.stringify({ ...saved(), goal: { calories: 2000, protein: 'a' } });
+    expect(load(fakeStorage({ batchlog: raw })).goal).toBeNull();
+  });
+
+  it('a list item missing fields is dropped and the rest are kept, so no screen crashes', () => {
+    const raw = JSON.stringify({
+      ...saved(),
+      batches: [{ id: 'x' }, testBatch()],
+      containers: [{ name: 'Box' }, ...saved().containers],
+      customFoods: [{ name: 5 }, { name: 'Pesto', states: {} }],
+      log: [{ id: 'e1', grams: 'lots' }],
+    });
+    const data = load(fakeStorage({ batchlog: raw }));
+    expect(data.batches).toEqual([testBatch()]);
+    expect(data.containers).toEqual(saved().containers);
+    expect(data.customFoods).toEqual([]);
+    expect(data.log).toEqual([]);
+  });
+
+  it('a detail of the wrong type is dropped, so the presets never show NaN kcal', () => {
+    const profile = { height: 'tall', weight: 170, age: -3, sex: 'Male' };
+    const raw = JSON.stringify({ ...saved(), profile });
+    expect(load(fakeStorage({ batchlog: raw })).profile).toEqual({ weight: 170, sex: 'Male' });
+  });
+
+  it('a batch with no cooked weight is dropped, since grams left divide by it', () => {
+    const raw = JSON.stringify({ ...saved(), batches: [{ ...testBatch(), cookedWeight: 0 }] });
+    expect(load(fakeStorage({ batchlog: raw })).batches).toEqual([]);
+  });
+
+  it('a remembered amount that is not a number is dropped; the others are kept', () => {
+    const raw = JSON.stringify({ ...saved(), lastAmounts: { Penne: 500, Rice: 'lots' } });
+    expect(load(fakeStorage({ batchlog: raw })).lastAmounts).toEqual({ Penne: 500 });
+  });
+
   it('a full quota makes save() report failure, so the app can warn the user', () => {
     const full = {
       ...fakeStorage(),

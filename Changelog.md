@@ -2,13 +2,13 @@
 
 Every change to the requirements since our Requirements Specification (submitted 2026-11-20), with the reason for each. Requirement IDs (F, D, I, C) and transition IDs (T) are the ones in the specification and its state diagram (Figure 1). Removed IDs are not renumbered. The state diagram as built, with every transition added here, is [docs/state-diagram.md](docs/state-diagram.md).
 
-**How the changes came about.** Most changes have one of three sources, and each entry says which:
+**How the changes came about.** Most changes have one of three sources, and most entries say which:
 
 1. **Instructor feedback** after the specification: removing login.
 2. **What we found while building and testing:** for example, the checkbox flow on Add Ingredients lost work, and the planned Back handling trapped users.
 3. **Design principles**, applied in a final pass: undo and redo, acting at once on reversible actions, suggesting rather than deciding for the user, proposing before acting, larger and edge-placed tap targets (Fitts' law), and accessibility.
 
-Requirements not listed here were built exactly as written; the list is at the end.
+Entries are grouped by topic, so related changes sit together, and each heading carries the date of the change. Requirements not listed here were built exactly as written; the list is at the end.
 
 ## Removed login and sign-up (F1–F5, F22, D8, S1, T1–T5, T8, T24) — 2026-12-10
 
@@ -23,6 +23,7 @@ Requirements not listed here were built exactly as written; the list is at the e
 - The "Hi, [name]" greeting (F2) is gone.
 - Task 1 is now "set a daily goal" instead of "create an account and set a daily goal".
 - D1's list of saved data no longer includes an account.
+- F8 ("Back on About You or on Daily Goal during setup, the previous step opens") now covers only T14, Daily Goal back to About You with entries kept. About You is the first screen, so during setup it has no Back step (T8 went to Login).
 - I9's test plan ("tab through Login and New Batch") now starts from Home (see [Test methods](#three-manual-checks-are-now-automated-tests-i7-i9-c4--2026-12-13)).
 
 ## Data stays in one browser, with no accounts (C4) — 2026-12-10
@@ -39,7 +40,7 @@ Requirements not listed here were built exactly as written; the list is at the e
 
 **Change:** Added new requirement: Reset all data (transition T64, Home → About You).
 
-**Original:** Not in the specification.
+**Original:** Not in the specification. Log out (F22) was the only way to start over.
 
 **Revised:** In Home's ⋯ menu, Reset all data asks for confirmation ("Erase everything?"), then deletes the goal, batches, log and containers from this device and starts setup again.
 
@@ -49,7 +50,7 @@ Requirements not listed here were built exactly as written; the list is at the e
 
 **Change:** Added new transition T14b (Daily Goal → previous screen).
 
-**Original:** Not in the specification.
+**Original:** Not in the specification. Figure 1's only Back from Daily Goal was T14, to About You.
 
 **Revised:** Back on Daily Goal while editing a saved goal returns to Home or Summary and discards unsaved changes. During first-launch setup, Back still goes to About You (T14).
 
@@ -63,7 +64,7 @@ Requirements not listed here were built exactly as written; the list is at the e
 
 **Revised:** Tapping a food's + opens its grams field. **Add** puts that food in the batch straight away and shows it in an "In this batch" tray, where ✕ removes it (T63). Done (T35) returns to New Batch. Back (T37) returns too, dropping only grams that were typed but never added. In the state diagram, T33 is now "add a food with its grams" and T35 is "done" (they were "select food + grams" and "add N ingredients").
 
-**Reason:** With checkboxes, the selection and the batch were two separate lists: work was easy to lose with one Back, and an error on one food blocked the others. Adding each food as it's entered gives immediate feedback (the tray and running total update at once, I4), and the in-class request to "add several ingredients before saving" is still met, since the batch isn't saved until Weigh & Schedule.
+**Reason:** With checkboxes, the selection and the batch were two separate lists: work was easy to lose with one Back, and an error on one food blocked the others. Adding each food as it's entered gives immediate feedback (the tray and running total update at once, I4), and the in-class request to "add several ingredients before saving" is still met, since the batch isn't saved until Weigh & Schedule (now Weigh Batch).
 
 ## Removed the placeholder barcode Scan tab (not in the specification) — 2026-12-10
 
@@ -125,9 +126,9 @@ Requirements not listed here were built exactly as written; the list is at the e
 
 ## Redo puts back what Undo took back (T68–T71) — 2026-12-13
 
-**Original:** Not in the specification.
-
 **Change:** Added new transitions T68 (Batch), T69 (Log Other Food), T70 (New Batch) and T71 (Add Ingredients).
+
+**Original:** Not in the specification. The specification had Undo for a logged portion only (T46).
 
 **Revised:** After Undo, a "Took back 410 g. Redo" or "Put back Penne. Redo" line replaces the Undo. Redo does the undone action again (logs the same portion, or removes the same item), and offers Undo again. Ctrl+Y, Ctrl+Shift+Z or ⌘⇧Z does the same. It's a one-step redo: any other change on the screen clears it, as a new command clears a redo stack, and leaving the screen ends it.
 
@@ -135,9 +136,9 @@ Requirements not listed here were built exactly as written; the list is at the e
 
 ## Suggested next portion on the Batch screen (not in the specification) — 2026-12-13
 
-**Original:** Not in the specification.
-
 **Change:** Added new requirement: a suggested next portion on the Batch screen's By weight tab.
+
+**Original:** Not in the specification. The grams field had placeholder text only.
 
 **Revised:** Under the grams field, "Suggested: what's left ÷ 4 meals left" with a **Use 435 g** button. Meals left are the planned meals (days × meals per day) minus the portions logged from this batch, so the suggestion follows what was actually eaten. Tapping it fills the field; nothing is logged until Log portion. Once more portions are logged than planned, it suggests the rest of the batch. It replaces the planned portion, which used to show as greyed-out text inside the field.
 
@@ -169,7 +170,7 @@ Requirements not listed here were built exactly as written; the list is at the e
 
 **Original:** Back maps to the on-screen Back transitions (T8, T14, T37, T42) and is refused anywhere else.
 
-**Revised:** Back sends each screen's own Back, Done or Got it transition: T14 or T14b on Daily Goal, T37, T42, T49, T50, T61 and T16. On Home, Summary and About You, Back leaves the app as usual. On New Batch, Back is ignored, because that screen's only way out is Cancel (T30), which discards the draft.
+**Revised:** Back sends each screen's own Back, Done or Got it transition: T14 or T14b on Daily Goal, T37, T42, T49, T50, T61 and T16. On Home, Summary, and About You during setup, Back leaves the app as usual. (When About You is opened later to edit your details, Back returns to Daily Goal: see the T72–T74 entry.) On New Batch, Back is ignored, because that screen's only way out is Cancel (T30), which discards the draft.
 
 **Reason:** Phone users expect Back to work on every screen, including Done-style screens. But a single accidental swipe on New Batch shouldn't throw away a half-built batch, and Back shouldn't trap users inside the app on Home.
 
@@ -205,15 +206,15 @@ Requirements not listed here were built exactly as written; the list is at the e
 
 **Revised:** Node 24 (LTS) or 22.12 and newer in the 22 line, using npm install and npm run dev.
 
-**Reason:** Our test runner, Vitest 5, supports Node 22.12+, 24 and 26+ only, so Node 20 and the odd-numbered Node 25 are outside what it supports. `package.json` declares this in `engines`.
+**Reason:** Our test runner, Vitest 5, does not support Node 20 or the odd-numbered Node 25. We tested on Node 24 and 22.12, so `package.json` declares exactly those in `engines`. Node 26 is newer than our testing, so Instructions.md says to use Node 24 if `node --version` prints v26.
 
-## About You sets the Daily Goal presets (F6) — 2026-12-13
+## About You sets the Daily Goal presets (F6, F9) — 2026-12-13
 
-**Change:** Revised requirement F6.
+**Change:** Revised requirements F6 and F9.
 
-**Original:** Save & next stores the profile (all optional).
+**Original:** F6: Save & next stores the profile (all optional). F9: the presets are Cut 2,200, Maintain 2,600 and Bulk 3,000 kcal.
 
-**Revised:** Save & next stores the profile (all optional). When height, weight and age are given, the Daily Goal presets use it: Maintain is the estimated daily intake (Mifflin-St Jeor resting energy × 1.55 for training most days, rounded to the nearest 50 kcal), and Cut and Bulk are 400 kcal either side. Without them, the presets stay 2,200 / 2,600 / 3,000.
+**Revised:** Save & next stores the profile (all optional). When height, weight and age are given, the Daily Goal presets use it: Maintain is the estimated daily intake (Mifflin-St Jeor resting energy × 1.55 for training most days, rounded to the nearest 50 kcal), and Cut and Bulk are 400 kcal either side. Without them, the presets stay 2,200 / 2,600 / 3,000. A preset you picked follows your details if you change them, including after Back to About You during setup.
 
 **Reason:** What we found while testing: About You asked for height, weight and sex, but nothing used the answers, so every user saw the same Daily Goal screen. We first added a separate suggestion card with a "Use" button, then folded the suggestion into the presets. That leaves one fewer control on the screen, and the preset users already tap becomes personal.
 
@@ -241,11 +242,11 @@ Requirements not listed here were built exactly as written; the list is at the e
 - **What's left.** Removing them leaves one clear choice, the start date. That's enough to show when a batch should be finished, which is now visible everywhere the batch appears.
 - **Skipping a day is simple.** If you skip a day, you just don't log that day.
 
-## T72–T74, editing your details after setup — 2026-12-14## Edit your details after setup (T72–T74) — 2026-12-14
-
-**Original:** Not in the specification.
+## Edit your details after setup (T72–T74) — 2026-12-14
 
 **Change:** Added new requirement: editing height, weight, age and sex after setup. Added transitions T72 (Daily Goal → About You), T73 (save details, back to Daily Goal) and T74 (Back to Daily Goal without saving).
+
+**Original:** Not in the specification.
 
 **Revised:**
 
@@ -302,7 +303,7 @@ Requirements not listed here were built exactly as written; the list is at the e
 **Revised:**
 
 - **F37:** a batch starts on the day it is saved and runs one day after another for its number of days. "Planned through …" on the Home card, the Batch screen and the Summary row still shows the end date.
-- **The screen:** with nothing left to schedule, Weigh & Schedule only weighs the batch, so it is now called Weigh the batch, and New Batch's button reads "Next: weigh the batch".
+- **The screen:** with nothing left to schedule, Weigh & Schedule only weighs the batch, so it is renamed Weigh Batch (S7). Its heading reads "Weigh the batch", and New Batch's button reads "Next: weigh the batch".
 
 **Reason:**
 
@@ -310,6 +311,22 @@ Requirements not listed here were built exactly as written; the list is at the e
 - **One less decision.** Removing it leaves the screen with one job, weighing, and makes saving a batch one step shorter.
 - **Nothing is lost.** The end date still shows wherever the batch does, as "Planned through …".
 
+## Upper limits on every amount (F12, F30, F33, F36, F48, F54, F55) — 2026-12-18
+
+**Change:** Revised requirements F12, F30, F33, F36, F48, F54 and F55: each check now has an upper limit as well as a lower one.
+
+**Original:** Each of these only refused amounts that were missing, zero or negative (F12 also capped calories at 6,000). Nothing stopped a gram or calorie count from being any size.
+
+**Revised:** An inline message, in the same place as the existing errors (I6), refuses:
+
+- an ingredient or food over 20,000 g (F30, F54);
+- a scale reading over 50,000 g (F36);
+- a container whose full weight is over 10,000 g (F48);
+- a quick add, or a label serving, over 10,000 kcal (F33, F55);
+- over 1,000 g of protein, carbs or fat in a goal or a label serving (F12, F33).
+
+**Reason:** Found by exploratory testing before submission. A mistyped extra digit, or a pasted "1e9", was saved as it was: a 1,000,000,000 g ingredient made a 10-digit calorie total that overflowed the ring on Home, and a container saved with a typo can't be removed. Each limit is far above any real kitchen amount, so only mistakes reach it.
+
 ## Requirements built as specified
 
-Every other requirement in the specification was built as written: F7–F13, F15–F20, F23–F29, F31, F33, F35, F36, F39–F47, F50–F53, F57, F58, D1 (less the account, see Login), D3–D7, I1, I3–I10, I12, I13 and C1–C3. [Testing.md](Testing.md) maps each one to its tests, and `tests/unit/docs.test.ts` fails if any requirement in the specification loses its named test.
+Every other requirement in the specification was built as written: F7, F10, F11, F13, F15–F20, F23–F29, F31, F35, F39–F47, F50–F53, F57, F58, D1 (less the account, see Login), D3–D7, I1, I3–I10, I12, I13 and C1–C3. [Testing.md](Testing.md) maps each one to its tests, and `tests/unit/docs.test.ts` fails if any requirement in the specification loses its named test.

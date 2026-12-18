@@ -4,7 +4,7 @@ import { FOODS, POTS } from './foodRepository';
 import type { HomeBatchDraft } from './HomeData';
 import { batchTotals, cookedWeight } from './nutrition';
 import type { Batch, Food, Ingredient } from './types';
-import { validateWeigh, type ValidationResult } from './validate';
+import { validateGrams, validateWeigh, type ValidationResult } from './validate';
 
 // The S5 fields come from Home (T18, T20); S7 adds the weigh fields (T29).
 export interface BatchDraft extends HomeBatchDraft {
@@ -69,9 +69,8 @@ export function addIngredient(
   draft: BatchDraft,
   item: Ingredient,
 ): { ok: true; draft: BatchDraft; added: Ingredient } | Extract<ValidationResult, { ok: false }> {
-  if (!Number.isFinite(item.grams) || Math.round(item.grams) <= 0) {
-    return { ok: false, field: 'grams', message: 'Enter a weight in grams first.' };
-  }
+  const check = validateGrams(item.grams, 'Enter a weight in grams first.');
+  if (!check.ok) return check;
   const added = { ...item, grams: Math.round(item.grams) };
   const ingredients = [...draft.ingredients];
   const i = ingredients.findIndex((x) => x.food === added.food && x.state === added.state);
@@ -86,9 +85,8 @@ export function setIngredientGrams(
   draft: BatchDraft,
   item: Ingredient,
 ): { ok: true; draft: BatchDraft; added: Ingredient } | Extract<ValidationResult, { ok: false }> {
-  if (!Number.isFinite(item.grams) || Math.round(item.grams) <= 0) {
-    return { ok: false, field: 'grams', message: 'Enter a weight in grams first.' };
-  }
+  const check = validateGrams(item.grams, 'Enter a weight in grams first.');
+  if (!check.ok) return check;
   const added = { ...item, grams: Math.round(item.grams) };
   const ingredients = draft.ingredients.map((x) =>
     x.food === added.food && x.state === added.state ? { ...x, grams: added.grams } : x,
@@ -148,7 +146,7 @@ export function saveReason(draft: BatchDraft): string {
   const pot = draftPotWeight(draft);
   if (!Number.isFinite(reading) || reading <= 0) return 'Enter the scale reading to save.';
   if (!Number.isFinite(pot) || pot < 0) return 'Enter the container weight (0 g or more).';
-  const weigh = validateWeigh(reading, pot);
+  const weigh = validateWeigh(reading, pot, draftPotName(draft));
   if (!weigh.ok) return weigh.message;
   return nextReason(draft);
 }
